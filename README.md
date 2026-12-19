@@ -19,6 +19,8 @@ This repo consists of two projects:
 
 The project has been tested and built to work on two platforms - Windows x64 and Linux arm64, other platforms may not work due to the EOS SDK. Support for other platforms may get implemented in the future.
 
+Please be aware that this project uses `SixLabors.ImageSharp` which is licensed under the [Six Labors Split License, Version 1.0](https://github.com/SixLabors/ImageSharp/blob/main/LICENSE) and require a **Six Labors license key** to use which [you may request for here](https://licensing.sixlabors.com/). The library is required due to a bug in the ModIO API and the dependency may be not used in the future.
+
 ## Configuration Files
 
 When running the app, several configuration files will be created.
