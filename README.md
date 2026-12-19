@@ -81,6 +81,27 @@ Example entry:
 },
 ```
 
+### `Local/thumbnails.json`
+
+This can be found in the `Local` subdirectory in the project. This file contains entries of all barcodes & titles corresponding to a file/thumbnail. Example entry:
+
+```json
+{
+    "barcodes": [
+        "SLZ.BONELAB.Core.Avatar.PeasantFemaleA",
+        "c3534c5a-10bf-48e9-beca-4ca850656173",
+        "c3534c5a-2236-4ce5-9385-34a850656173",
+        "c3534c5a-87a3-48b2-87cd-f0a850656173",
+        "c3534c5a-f12c-44ef-b953-b8a850656173",
+        "c3534c5a-3763-4ddf-bd86-6ca850656173"
+    ],
+    "titles": [ "Peasant" ],
+    "fileName": "Peasant.webp"
+},
+```
+
+The file is checked every 15 minutes so changes won't immiediately be propagated
+
 ## Command line arguments
 
 There are several arguments that you can provide when starting the app
