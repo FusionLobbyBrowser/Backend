@@ -7,6 +7,8 @@ using System.Text.Json;
 using System.Text.Json.Serialization;
 using System.Text.RegularExpressions;
 
+using FLB_API.Controllers;
+
 using FusionAPI.Data.Containers;
 
 using NetCord.Services;
@@ -42,8 +44,19 @@ namespace FLB_API.Managers
 
         private static string GetAuthEndPoint(string path) => $"https://auth.mod.io/auth/{path}";
 
+        public static List<LocalThumbnailEntry> Local { get; set; } = [];
+
         public static async Task Setup()
         {
+            _ = Task.Run(async () =>
+            {
+                while (true)
+                {
+                    await FetchLocalAsync();
+                    await Task.Delay(15 * 60 * 1000);
+                }
+            });
+
             if (Program.Settings?.ModIo?.Enabled == false)
             {
                 Logger?.Info("Mod.io is disabled, skipping setup...");
@@ -131,6 +144,28 @@ namespace FLB_API.Managers
                     }
                 }
             });
+        }
+
+        public static async Task FetchLocalAsync()
+        {
+            try
+            {
+                Program.Logger?.Information("Reading thumbnails.json file...");
+                var file = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Vanilla", "thumbnails.json");
+                var contents = await System.IO.File.ReadAllTextAsync(file);
+                Local = JsonSerializer.Deserialize<List<LocalThumbnailEntry>>(contents) ?? [];
+                Program.Logger?.Information($"Fetched {Local.Count} local thumbnails entries!");
+            }
+            catch (Exception ex)
+            {
+                Program.Logger?.Error(ex, "Failed to fetch local thumbnails");
+            }
+        }
+
+        public static bool TryGetLocal(string barcode, out LocalThumbnailEntry entry)
+        {
+            entry = Local.FirstOrDefault(x => x.Barcodes.Contains(barcode) || x.Titles.Contains(barcode));
+            return entry != null;
         }
 
         public static async Task<bool> Authenticate(bool useAccountToken = true, bool saveToSettings = true, Action<string>? waitingForCodeCallback = null)
@@ -638,6 +673,51 @@ namespace FLB_API.Managers
 
         [GeneratedRegex(@"^[a-zA-Z0-9]{1,}?\.[a-zA-Z0-9]{1,}?\.[a-zA-Z0-9]{1,}?\.[a-zA-Z0-9]{1,}?$")]
         private static partial Regex BarcodeValidationRegex();
+    }
+
+    public class LocalThumbnailEntry
+    {
+        public LocalThumbnailEntry(string fileName, string barcode)
+        {
+            Titles = [];
+            Barcodes = [barcode];
+            FileName = fileName;
+        }
+
+        public LocalThumbnailEntry(string fileName, params string[] barcodes)
+        {
+            Titles = [];
+            Barcodes = barcodes;
+            FileName = fileName;
+        }
+
+        public LocalThumbnailEntry(string fileName, string barcode, params string[] titles)
+        {
+            Titles = titles;
+            Barcodes = [barcode];
+            FileName = fileName;
+        }
+
+        public LocalThumbnailEntry(string fileName, string[] titles, string[] barcodes)
+        {
+            Titles = titles;
+            Barcodes = barcodes;
+            FileName = fileName;
+        }
+
+        [JsonConstructor]
+        public LocalThumbnailEntry()
+        {
+        }
+
+        [JsonPropertyName("barcodes")]
+        public string[] Barcodes { get; set; } = [];
+
+        [JsonPropertyName("titles")]
+        public string[] Titles { get; set; } = [];
+
+        [JsonPropertyName("fileName")]
+        public string FileName { get; set; } = string.Empty;
     }
 
     public class RemoteThumbnailResponse(long modId, string thumbnailUrl, DateTimeOffset? expire, bool isNsfw = false)

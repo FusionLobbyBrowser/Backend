@@ -207,7 +207,7 @@ namespace FLB_API.Discord.Commands
             else
                 avatar = "[NSFW]";
             var thumbnail = GetThumbnailUrl(p.AvatarModID,
-                    p.AvatarModID == -1 && ThumbnailController.Vanilla.ContainsKey(p.AvatarTitle ?? "N/A") ? p.AvatarTitle : string.Empty);
+                    p.AvatarModID == -1 && ThumbnailManager.TryGetLocal(p.AvatarTitle ?? string.Empty, out _) ? p.AvatarTitle : string.Empty);
 
             var result = Uri.TryCreate(thumbnail, UriKind.Absolute, out var uriResult)
                          && (uriResult.Scheme == Uri.UriSchemeHttp || uriResult.Scheme == Uri.UriSchemeHttps);
