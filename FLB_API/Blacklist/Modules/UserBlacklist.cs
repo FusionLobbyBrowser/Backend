@@ -7,9 +7,9 @@ namespace FLB_API.Blacklist.Modules
     {
         public string Id => "UserBlacklist";
 
-        public GlobalBanList RemoteList { get; private set; } = new();
+        public GlobalBanList? RemoteList { get; private set; } = new();
 
-        public GlobalBanList LocalList { get; private set; } = new();
+        public GlobalBanList? LocalList { get; private set; } = new();
 
         private BlacklistManager? Instance { get; set; }
 
@@ -58,24 +58,33 @@ namespace FLB_API.Blacklist.Modules
 
         public Task<bool> IsLobbyAllowed(LobbyInfo info)
         {
-            if (RemoteList?.Bans == null || RemoteList.Bans.Count == 0)
+            if ((RemoteList?.Bans == null || RemoteList.Bans.Count == 0) &&
+                (LocalList?.Bans == null || LocalList.Bans.Count == 0))
+            {
                 return Task.FromResult(true);
+            }
 
             return Task.FromResult(Matches(RemoteList, info) && Matches(LocalList, info));
         }
 
-        private static bool Matches(GlobalBanList list, LobbyInfo info)
+        private static bool Matches(GlobalBanList? list, LobbyInfo info)
         {
-            return !list.Bans.Any(ban =>
+            return list?.Bans.Any(ban =>
                 ban.Games.Any(game => game.Game == "BONELAB")
-                && ban.Platforms.Any(platform => platform.Platform == Enum.GetName(info.LobbyPlatform) && platform.PlatformID.ToString() == info.LobbyID));
+                && ban.Platforms.Any(platform => platform.Platform == Enum.GetName(info.LobbyPlatform) && platform.PlatformID.ToString() == info.LobbyID)) != true;
         }
 
-        public async Task FetchBans()
+        private async Task FetchBans()
         {
             try
             {
                 Logger?.Info("Fetching global bans...");
+                if (Program.Settings?.FetchExternalBans == false)
+                {
+                    RemoteList = null;
+                    Logger?.Warning("Fetching global bans from external source is disabled.");
+                    return;
+                }
                 var res = await HttpClient.GetAsync($"{RepositoryUrl}globalBans.json");
                 res?.EnsureSuccessStatusCode();
                 if (res?.Content == null)

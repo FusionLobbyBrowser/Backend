@@ -53,7 +53,7 @@ namespace FLB_API.Managers
                 while (true)
                 {
                     await FetchLocalAsync();
-                    await Task.Delay(15 * 60 * 1000);
+                    await Task.Delay((Program.Settings?.LocalThumbnailRefreshTime ?? (15 * 60)) * 1000);
                 }
             });
 

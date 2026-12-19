@@ -119,24 +119,9 @@ namespace FLB_API.Blacklist.Modules
         [JsonPropertyName("match")]
         public string? Match { get; set; }
 
-        [JsonIgnore]
-        public MatchType Type { get; set; }
-
         [JsonPropertyName("type")]
-        public string StringType
-        {
-            get
-            {
-                return (Enum.GetName(Type) ?? "Contains").ToLower();
-            }
-            set
-            {
-                if (Enum.TryParse<MatchType>(value, true, out var matchType))
-                    Type = matchType;
-                else
-                    Type = MatchType.Contains;
-            }
-        }
+        [JsonConverter(typeof(JsonStringEnumConverter))]
+        public MatchType Type { get; set; } = MatchType.Contains;
     }
 
     public enum MatchType

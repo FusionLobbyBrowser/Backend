@@ -15,6 +15,12 @@ namespace FLB_API
         [DefaultValue(-1)]
         public int MaxResults { get; set; } = -1;
 
+        [JsonPropertyName("fetch_external_bans")]
+        public bool FetchExternalBans { get; set; } = true;
+
+        [JsonPropertyName("local_thumbnail_refresh_time")]
+        public int LocalThumbnailRefreshTime { get; set; } = 15 * 60;
+
         [JsonPropertyName("log_level")]
         [JsonConverter(typeof(JsonStringEnumConverter))]
         public FusionAPI.Data.Interfaces.ILogger.LogLevel LogLevel { get; set; } = FusionAPI.Data.Interfaces.ILogger.LogLevel.Info;
@@ -37,6 +43,8 @@ namespace FLB_API
         public static Settings Default => new()
         {
             Interval = 30,
+            FetchExternalBans = true,
+            LocalThumbnailRefreshTime = 15 * 60,
             MaxResults = 100,
             LogLevel = FusionAPI.Data.Interfaces.ILogger.LogLevel.Info,
             ModIo = new ModIoSettings()
