@@ -396,7 +396,8 @@ namespace FLB_API.Managers
         // TODO: automatically renew the personal access token when expired with the account token
         public static async Task FetchAvatarsFromCollection()
         {
-            Logger?.Info("Getting avatars from collection {0}", CollectionId);
+            Logger?.Info("Getting furry avatars from collection {0}", CollectionId);
+            Logger?.Info("This is fetched for the Furry filter on the website, which was NOT created in any way to harass or discriminate. If you have doubts about my opinion, check the FAQ page on the website.");
 
             if (Program.Settings?.ModIo?.PersonalAccessToken?.IsValid() != true)
             {
@@ -410,17 +411,20 @@ namespace FLB_API.Managers
                 return;
             }
 
+            // The limit imposed by the API is 100. Cant go higher than that
+            const int LIMIT = 100;
             var offset = 0;
             var total = -1;
+            var excluded = 0;
             List<int> mods = [];
 
             do
             {
                 if (total != -1)
-                    Logger?.Info("Fetching avatars... ({0} offset out of {1})", offset, total == -1 ? "unknown" : total);
+                    Logger?.Info("Fetching avatars... ({0}/{1})", offset, total == -1 ? "unknown" : total);
                 else
-                    Logger?.Info("Fetching avatars... ({0} offset)", offset);
-                using var request = new HttpRequestMessage(HttpMethod.Get, $"https://g-{GameId}.modapi.io/v1/games/{GameId}/collections/{CollectionId}/mods?_offset={offset}");
+                    Logger?.Info("Fetching avatars... (?)");
+                using var request = new HttpRequestMessage(HttpMethod.Get, $"https://g-{GameId}.modapi.io/v1/games/{GameId}/collections/{CollectionId}/mods?_offset={offset}&_limit={LIMIT}");
                 request.Headers.Add("Authorization", $"Bearer {Program.Settings.ModIo.PersonalAccessToken}");
                 request.Headers.Add("Accept", "application/json");
                 using var response = await HttpClient.SendAsync(request);
@@ -435,15 +439,23 @@ namespace FLB_API.Managers
                 {
                     var id = x.GetProperty("id").GetInt32();
                     var isAvatar = x.GetProperty("tags").EnumerateArray().Any(t => t.GetProperty("name").GetString() == "Avatar");
-                    if (isAvatar && id != 3862839 && id != 5782395 && !mods.Contains(id))
-                        mods.Add(id);
+                    if (isAvatar && id != 3862839 && id != 5782395)
+                        mods.TryAdd(id);
+                    else
+                        excluded++;
                 });
                 total = json?.RootElement.GetProperty("result_total").GetInt32() ?? -1;
-                offset += 50;
+                offset += LIMIT;
             }
             while (total > offset);
             _furryMods = mods;
-            Logger?.Info("Updated list, now has {0} furry mods", mods.Count);
+            Logger?.Info("Updated list, now has {0} furry avatars ({1} excluded)", mods.Count, excluded);
+        }
+
+        public static void TryAdd<T>(this List<T> list, T item)
+        {
+            if (!list.Contains(item))
+                list.Add(item);
         }
 
         public static LobbyInfo Convert(this FusionAPI.Data.Containers.LobbyInfo info)
