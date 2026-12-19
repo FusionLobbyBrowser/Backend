@@ -1,5 +1,5 @@
 <div align="center">
-<img align="center" src="./src/public/images/favicon/web-app-manifest-512x512.png" width="128px" height="128px" />
+<img align="center" src="Icon.png" width="128px" height="128px" />
 <h1 align="center"> FLB | Backend</h1>
 
 <a href="https://app.fossa.com/projects/git%2Bgithub.com%2FFusionLobbyBrowser%2FBackend?ref=badge_small">![FOSSA Status](https://app.fossa.com/api/projects/git%2Bgithub.com%2FFusionLobbyBrowser%2FBackend.svg?type=small)</a>
