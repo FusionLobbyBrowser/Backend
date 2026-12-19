@@ -63,7 +63,7 @@ namespace FLB_API.Managers
                 return;
             }
 
-            HttpClient.DefaultRequestHeaders.Add("User-Agent", "FLB/1.0.0");
+            HttpClient.DefaultRequestHeaders.Add("User-Agent", $"FLB/{Program.Version}");
             lock (Lock)
             {
                 if (IsSetup) return;
