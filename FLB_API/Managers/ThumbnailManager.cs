@@ -151,7 +151,7 @@ namespace FLB_API.Managers
             try
             {
                 Program.Logger?.Information("Reading thumbnails.json file...");
-                var file = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Vanilla", "thumbnails.json");
+                var file = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Local", "thumbnails.json");
                 var contents = await System.IO.File.ReadAllTextAsync(file);
                 Local = JsonSerializer.Deserialize<List<LocalThumbnailEntry>>(contents) ?? [];
                 Program.Logger?.Information($"Fetched {Local.Count} local thumbnails entries!");

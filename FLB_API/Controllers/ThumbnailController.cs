@@ -59,11 +59,11 @@ namespace FLB_API.Controllers
             }
             else
             {
-                var file = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Vanilla", entry.FileName);
+                var file = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Local", entry.FileName);
                 if (!System.IO.File.Exists(file))
                 {
-                    Program.Logger?.Error("The directory/file for the vanilla thumbnail was not found! Barcode: {0} ... File Name: {1}", barcode, entry.FileName);
-                    return Problem("Thumbnail not found. (Vanilla thumbnail missing)", statusCode: 404, title: "Invalid Barcode");
+                    Program.Logger?.Error("The directory/file for the local thumbnail was not found! Barcode: {0} ... File Name: {1}", barcode, entry.FileName);
+                    return Problem("Thumbnail not found. (Local thumbnail missing)", statusCode: 404, title: "Invalid Barcode");
                 }
 
                 thumbnail = new MemoryThumbnail(-1, await System.IO.File.ReadAllBytesAsync(file), null);
