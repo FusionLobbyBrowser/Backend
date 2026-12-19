@@ -1,6 +1,102 @@
-# Backend
+<div align="center">
+<img align="center" src="./src/public/images/favicon/web-app-manifest-512x512.png" width="128px" height="128px" />
+<h1 align="center"> FLB | Backend</h1>
 
-This is the backend for [FLB](https://fusion.hahoos.dev/). It features a lot of features, such as:
-- Connecting with [Steamworks](https://github.com/rlabrecque/Steamworks.NET) or [SteamKit](https://github.com/SteamRE/SteamKit)
-- An IMAP Client allowing for faster login when using SteamKit
-- Error handling
+<a href="https://app.fossa.com/projects/git%2Bgithub.com%2FFusionLobbyBrowser%2FBackend?ref=badge_small">![FOSSA Status](https://app.fossa.com/api/projects/git%2Bgithub.com%2FFusionLobbyBrowser%2FBackend.svg?type=small)</a>
+<a href="https://github.com/FusionLobbyBrowser/Backend/actions/workflows/deploy.yml">![GitHub Actions Workflow Status](https://img.shields.io/github/actions/workflow/status/FusionLobbyBrowser/Backend/deploy.yml)
+</a>
+
+</div>
+
+An ASP.NET application that hosts the API used by the Fusion Lobby Browser (FLB) website to fetch the actual data regarding lobbies.
+
+This repo consists of two projects:
+
+- **FusionAPI** - a .NET libray that serves as a foundation and handles the fetching of lobbies from Steam and Epic Online Services (EOS)
+- **FLB_API** - an ASP.NET application that exposes the lobbies to the Internet
+
+## Build
+
+The project has been tested and built to work on two platforms - Windows x64 and Linux arm64, other platforms may not work due to the EOS SDK. Support for other platforms may get implemented in the future.
+
+## Configuration Files
+
+When running the app, several configuration files will be created.
+
+### `settings.json`
+
+The general and main one - `settings.json`, contains the necessary configuration for the app to function, such as:
+
+- ModIO Authentication
+- Steam Web API Key & SteamKit authentication
+- IMAP Authentication (for SteamKit & ModIO)
+- Discord Bot configuration
+
+A more in-depth explanation of the configuration may be done later, for now refer to the setup screen.
+
+**When opening the app for the first time, you will be guided through the setup. If you did not receive the screen, you can use the command line argument (See section below).**
+
+### `blacklistedUsers.json`
+
+This contains the list of players that are blacklisted from having their lobbies displayed. These players may still be displayed in the players list of other lobbies.
+
+Example entry:
+
+```json
+{
+    "username": "Daytrip",
+    "reason": "Malicious Client Use",
+    "games": [
+        {
+            "game": "BONELAB"
+        }
+        ],
+        "platforms": [
+            {
+                "platformID": 76561198889496180,
+                "platform": "Steam"
+            }
+        ]
+    },
+```
+
+The app also fetches the bans from [Fusion-Lists](https://github.com/Lakatrazz/Fusion-Lists/blob/main/globalBans.json) so the structure is the same, which may be changed in the future.
+
+### `blacklistedWords.json`
+
+This contains the list of words that if matched with a lobby name, will prevent the lobby from being provided by the API. There are several match types:
+
+- `Contains` - This checks if the lobby name has a provided match (may match within words, so for example if match is `test` and the checked word is `testing`, it will prevent the lobby from being displayed)
+- `WholeWord` - This checks if the lobby name has a provided word (does not match within words, must be a full word not a part of it)
+- `RegEx` - This checks if the lobby name matches a provided RegEx pattern.
+
+Example entry:
+
+```json
+{ 
+    "match": "tcc",
+    "type": "contains"
+},
+```
+
+## Command line arguments
+
+There are several arguments that you can provide when starting the app
+
+- `--help` - Shows all of the available command line arguments
+- `--version` - Displays the version of the app
+- `--logLevel` - Set the log level for the application, this only affects the console output (Values: Debug, Info, Warning, Error)
+- `--steamHandler` - Set the Steam handler to use for Steam authentication (SteamKit or Steamworks)
+- `--config` - Path to the config file to use
+- `--setup` - Start the setup process regardless of whether the configuration has already been set up
+- `--no-discord` - Prevents the discord bot from being initialized
+
+## Credits
+
+[@HAHOOS](https://github.com/HAHOOS) - Currently maintaining the whole project and website!
+
+[@Checkerb0ard](https://github.com/Checkerb0ard) - Helped with the implementation of EOS support!
+
+## Licenses
+
+[![FOSSA Status](https://app.fossa.com/api/projects/git%2Bgithub.com%2FFusionLobbyBrowser%2FBackend.svg?type=large&issueType=license)](https://app.fossa.com/projects/git%2Bgithub.com%2FFusionLobbyBrowser%2FBackend?ref=badge_large&issueType=license)

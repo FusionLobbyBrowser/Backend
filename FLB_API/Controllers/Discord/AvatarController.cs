@@ -1,7 +1,11 @@
 ﻿using System.ComponentModel;
 using System.ComponentModel.DataAnnotations;
 
+using FLB_API.Swagger;
+
 using Microsoft.AspNetCore.Mvc;
+
+using Swashbuckle.AspNetCore.Filters;
 
 namespace FLB_API.Controllers.Discord
 {
@@ -17,6 +21,7 @@ namespace FLB_API.Controllers.Discord
         [EndpointDescription("This is done to ensure that the CSP is strict and in case of any possible script injection attack there are as few as possible damages")]
         [ProducesResponseType<FileStreamResult>(200, "image/webp", Description = "Returns the Discord icon of the specified guild")]
         [ProducesResponseType<ProblemDetails>(400, contentType: "application/problem+json", Description = "Invalid Guild ID, must be a number or the Discord API returned no icon for the specified ID")]
+        [SwaggerResponseExample(400, typeof(ProblemDetailsExamples))]
         public async Task<IActionResult> Get(
             [FromRoute(Name = "guildId")][Description("Guild ID of the guild you want to get the icon of")][Required] string guildId,
             [FromRoute(Name = "iconHash")][Description("Hash of the icon you want to get")][Required] string iconHash,

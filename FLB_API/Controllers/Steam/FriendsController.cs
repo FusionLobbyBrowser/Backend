@@ -1,5 +1,7 @@
 ﻿using System.Text.Json;
 
+using FLB_API.Swagger;
+
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
@@ -7,6 +9,8 @@ using Steam.Models.SteamCommunity;
 
 using SteamWebAPI2.Interfaces;
 using SteamWebAPI2.Utilities;
+
+using Swashbuckle.AspNetCore.Filters;
 
 namespace FLB_API.Controllers.Steam
 {
@@ -22,11 +26,15 @@ namespace FLB_API.Controllers.Steam
         [HttpGet(Name = "GetSteamFriends")]
         [Tags("Steam")]
         [EndpointSummary("Get the Steam friends of the currently authenticated user")]
-        [ProducesResponseType<List<JsonPlayerSummaryModel>>(200, "application/json", Description = "Returns the friends list of the specified user")]
+        [ProducesResponseType<List<SteamUser>>(200, "application/json", Description = "Returns the friends list of the specified user")]
         [ProducesResponseType<ProblemDetails>(400, contentType: "application/problem+json", Description = "Steam API returned no friends for such ID")]
+        [SwaggerResponseExample(400, typeof(ProblemDetailsExamples))]
         [ProducesResponseType<ProblemDetails>(401, contentType: "application/problem+json", Description = "The user is not signed in or has their friends list private")]
+        [SwaggerResponseExample(401, typeof(ProblemDetailsExamples))]
         [ProducesResponseType<ProblemDetails>(500, contentType: "application/problem+json", Description = "Backend is not properly set up for using Steam API")]
+        [SwaggerResponseExample(500, typeof(ProblemDetailsExamples))]
         [ProducesResponseType<ProblemDetails>(501, contentType: "application/problem+json", Description = "Feature is disabled")]
+        [SwaggerResponseExample(501, typeof(ProblemDetailsExamples))]
         public async Task<IActionResult> Get()
         {
             if (Program.Settings?.Steam?.WebApi?.Enabled == false)
@@ -67,7 +75,7 @@ namespace FLB_API.Controllers.Steam
             }
 
             var factory = new SteamWebInterfaceFactory(Program.Settings!.Steam!.WebApi!.WebToken);
-            var user = factory.CreateSteamWebInterface<SteamUser>(ProfileController.HttpClient);
+            var user = factory.CreateSteamWebInterface<SteamWebAPI2.Interfaces.SteamUser>(ProfileController.HttpClient);
 
             var summaries = await user.GetFriendsListAsync(id);
             var friends = await user.GetPlayerSummariesAsync(summaries.Data.ToList().ConvertAll(x => x.SteamId));
@@ -86,7 +94,7 @@ namespace FLB_API.Controllers.Steam
                 return cache.Value.Friends?.Select(x => x.SteamId)?.ToArray() ?? [];
 
             var factory = new SteamWebInterfaceFactory(Program.Settings!.Steam!.WebApi!.WebToken);
-            var user = factory.CreateSteamWebInterface<SteamUser>(ProfileController.HttpClient);
+            var user = factory.CreateSteamWebInterface<SteamWebAPI2.Interfaces.SteamUser>(ProfileController.HttpClient);
 
             var list = await user.GetFriendsListAsync(id);
             return list?.Data?.Select(x => x.SteamId.ToString())?.ToArray() ?? [];
@@ -97,7 +105,7 @@ namespace FLB_API.Controllers.Steam
     {
         public string? FriendsJson { get; private set; }
 
-        public List<JsonPlayerSummaryModel>? Friends
+        public List<SteamUser>? Friends
         {
             get;
             set
@@ -109,7 +117,7 @@ namespace FLB_API.Controllers.Steam
 
         public FriendsCache(List<PlayerSummaryModel> friends)
         {
-            Friends = friends?.ConvertAll(x => new JsonPlayerSummaryModel(x));
+            Friends = friends?.ConvertAll(x => new SteamUser(x));
             Start = DateTimeOffset.Now;
         }
 

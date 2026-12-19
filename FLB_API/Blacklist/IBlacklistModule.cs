@@ -8,6 +8,6 @@
 
         public Task<bool> DeInitAsync();
 
-        public Task<bool> IsLobbyAllowed(CustomLobbyInfo info);
+        public Task<bool> IsLobbyAllowed(LobbyInfo info);
     }
 }

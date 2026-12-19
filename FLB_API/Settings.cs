@@ -1,4 +1,5 @@
-﻿using System.Text.Json.Serialization;
+﻿using System.ComponentModel;
+using System.Text.Json.Serialization;
 
 using FLB_API.Discord;
 
@@ -10,19 +11,13 @@ namespace FLB_API
         [JsonPropertyName("interval")]
         public int Interval { get; set; }
 
-        [JsonPropertyName("log_level")]
-        public string LogLevelString { get; set; } = "INFO";
+        [JsonPropertyName("max_results")]
+        [DefaultValue(-1)]
+        public int MaxResults { get; set; } = -1;
 
-        [JsonIgnore]
-        public FusionAPI.Data.Interfaces.ILogger.LogLevel LogLevel
-        {
-            get => Enum.Parse<FusionAPI.Data.Interfaces.ILogger.LogLevel>(LogLevelString);
-            set
-            {
-                var @enum = Enum.GetName(value);
-                LogLevelString = @enum ?? "INFO";
-            }
-        }
+        [JsonPropertyName("log_level")]
+        [JsonConverter(typeof(JsonStringEnumConverter))]
+        public FusionAPI.Data.Interfaces.ILogger.LogLevel LogLevel { get; set; } = FusionAPI.Data.Interfaces.ILogger.LogLevel.Info;
 
         [JsonPropertyName("modio")]
         public ModIoSettings? ModIo { get; set; } = new();
@@ -42,7 +37,8 @@ namespace FLB_API
         public static Settings Default => new()
         {
             Interval = 30,
-            LogLevelString = "Info",
+            MaxResults = 100,
+            LogLevel = FusionAPI.Data.Interfaces.ILogger.LogLevel.Info,
             ModIo = new ModIoSettings()
             {
                 Enabled = true,
@@ -87,6 +83,9 @@ namespace FLB_API
 
         [JsonPropertyName("handler")]
         public string Handler { get; set; } = "SteamKit";
+
+        [JsonPropertyName("guard_data")]
+        public string GuardData { get; set; } = string.Empty;
 
         [JsonPropertyName("steamkit_auth")]
         public Auth? SteamKitAuth { get; set; } = new();

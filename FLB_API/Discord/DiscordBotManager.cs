@@ -92,7 +92,7 @@ namespace FLB_API.Discord
                 await Client.UpdatePresenceAsync(
                     new PresenceProperties(UserStatusType.Online)
                     {
-                        Activities = [new UserActivityProperties($"over {Program.Lobbies?.Lobbies?.Length ?? 0} lobbies!", UserActivityType.Watching)]
+                        Activities = [new UserActivityProperties($"over {Program.Lobbies?.Lobbies?.Count ?? 0} lobbies!", UserActivityType.Watching)]
                     });
         }
 

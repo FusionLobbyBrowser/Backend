@@ -1,6 +1,8 @@
 ﻿using System.Collections.Concurrent;
+using System.ComponentModel;
 using System.Diagnostics;
 
+using FLB_API.Discord.Commands;
 using FLB_API.Managers;
 
 using FusionAPI;
@@ -22,7 +24,7 @@ namespace FLB_API
 
         private Dictionary<string, string>? _metadata;
 
-        public LobbyListResponse? Lobbies { get; set; }
+        public LobbyList? Lobbies { get; set; }
 
         public Platform(Fusion client, ILogger? logger, PlatformType type, bool autoReInit = true)
         {
@@ -55,10 +57,10 @@ namespace FLB_API
             return platform;
         }
 
-        public async Task<CustomLobbyInfo[]> FetchLobbies()
+        public async Task<LobbyInfo[]> FetchLobbies()
             => await FetchLobbies(null);
 
-        internal async Task<CustomLobbyInfo[]> FetchLobbies(Stopwatch? stopwatch)
+        internal async Task<LobbyInfo[]> FetchLobbies(Stopwatch? stopwatch)
         {
             stopwatch ??= Stopwatch.StartNew();
             if (Client?.Handler?.IsInitialized == true)
@@ -97,14 +99,14 @@ namespace FLB_API
             return [];
         }
 
-        internal async Task<CustomLobbyInfo[]> Internal_FetchLobbies(bool friendsOnly = false)
+        internal async Task<LobbyInfo[]> Internal_FetchLobbies(bool friendsOnly = false)
         {
             if (Client == null)
                 return [];
 
             var stopwatch = Stopwatch.StartNew();
             Logger?.Info($"Fetching lobbies... {(friendsOnly ? "(Friends Only)" : "(Public)")}");
-            LobbyInfo[] lobbies;
+            FusionAPI.Data.Containers.LobbyInfo[] lobbies;
             try
             {
                 if (!friendsOnly)
@@ -118,7 +120,13 @@ namespace FLB_API
                 return [];
             }
 
-            var filtered = (await lobbies.Select(x => x.Convert()).Where(async x => Program.Blacklist == null || await Program.Blacklist.IsAllowed(x))).ToArray();
+            var filtered = (await lobbies.Select(x => x.Convert()).Where(async x =>
+            {
+                var isAllowed = await (Program.Blacklist?.IsAllowed(x) ?? Task.FromResult(true));
+                if (!isAllowed)
+                    Logger?.Debug($" -> Filtered out lobby {LobbiesCommandModule.RemoveUnityRichText(x.LobbyName)} ({x.LobbyID}) due to blacklist");
+                return Program.Blacklist == null || isAllowed;
+            })).ToArray();
             stopwatch.Stop();
             Logger?.Info($"Successfully fetched lobbies ({stopwatch.ElapsedMilliseconds}ms) ({filtered.Length} -> {lobbies.Length - filtered.Length} filtered out)... {(friendsOnly ? "(Friends Only)" : "(Public)")}");
 
@@ -126,10 +134,29 @@ namespace FLB_API
         }
     }
 
+    /// <summary>
+    /// The platform to fetch the lobbies from
+    /// </summary>
+    [Description("The platform to fetch the lobbies from")]
+    [DefaultValue(All)]
     public enum PlatformType
     {
+        /// <summary>
+        /// Fetch lobbies from all platforms (Steam and Epic)
+        /// </summary>
+        [Description("Fetch lobbies from all platforms (Steam and Epic)")]
         All,
+
+        /// <summary>
+        /// Fetch lobbies from only Steam
+        /// </summary>
+        [Description("Fetch lobbies from only Steam")]
         Steam,
+
+        /// <summary>
+        /// Fetch lobbies from only Epic Games
+        /// </summary>
+        [Description("Fetch lobbies from only Epic Games")]
         Epic
     }
 }

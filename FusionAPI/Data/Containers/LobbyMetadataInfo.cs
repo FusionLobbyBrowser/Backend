@@ -15,7 +15,7 @@ namespace FusionAPI.Data.Containers
             HasLobbyOpen = false,
             ClientHasLevel = false,
             LobbyCode = null,
-            Privacy = ServerPrivacy.PUBLIC,
+            Privacy = LobbyPrivacy.PUBLIC,
             Full = false,
             VersionMajor = 0,
             VersionMinor = 0,
@@ -30,7 +30,7 @@ namespace FusionAPI.Data.Containers
 
         public string? LobbyCode { get; set; }
 
-        public ServerPrivacy Privacy { get; set; }
+        public LobbyPrivacy Privacy { get; set; }
 
         public bool Full { get; set; }
 
@@ -52,7 +52,7 @@ namespace FusionAPI.Data.Containers
 
             if (lobby.TryGetData(LobbyKeys.PRIVACY_KEY, out var rawPrivacy) && int.TryParse(rawPrivacy, out var privacyInt))
             {
-                info.Privacy = (ServerPrivacy)privacyInt;
+                info.Privacy = (LobbyPrivacy)privacyInt;
             }
 
             if (lobby.TryGetData(LobbyKeys.VERSION_MAJOR_KEY, out var rawVersionMajor) && int.TryParse(rawVersionMajor, out var versionMajorInt))

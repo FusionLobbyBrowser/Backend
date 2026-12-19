@@ -1,10 +1,12 @@
 using System.Collections.Concurrent;
 using System.Diagnostics;
+using System.Reflection;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using System.Text.RegularExpressions;
 
 using CommandLine;
+using CommandLine.Text;
 
 using FLB_API.Blacklist;
 using FLB_API.Discord;
@@ -23,6 +25,11 @@ using Serilog.Sinks.Spectre;
 
 using Spectre.Console;
 
+using Swashbuckle.AspNetCore.Filters;
+
+using Unchase.Swashbuckle.AspNetCore.Extensions.Extensions;
+using Unchase.Swashbuckle.AspNetCore.Extensions.Options;
+
 using ILogger = FusionAPI.Data.Interfaces.ILogger;
 
 namespace FLB_API
@@ -33,9 +40,9 @@ namespace FLB_API
 
         internal static Serilog.Core.Logger? Logger { get; private set; }
 
-        internal static LobbyListResponse? Lobbies { get; private set; }
+        internal static LobbyList? Lobbies { get; private set; }
 
-        internal static LobbyListResponse? FriendsOnlyLobbies { get; private set; }
+        internal static LobbyList? FriendsOnlyLobbies { get; private set; }
 
         internal static List<Platform> Platforms { get; } = [];
 
@@ -70,6 +77,7 @@ namespace FLB_API
 
             Options = result.Value;
             WriteHeader();
+            AnsiConsole.WriteLine();
             AnsiConsole.WriteLine();
             var builder = WebApplication.CreateBuilder(args);
 
@@ -135,17 +143,44 @@ namespace FLB_API
                 .AddSteam(options => options.ApplicationKey = Settings?.Steam?.WebApi?.WebToken);
 
             builder.Services.AddControllers().AddJsonOptions(options => options.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter()));
-            builder.Services.AddOpenApi(options => options.OpenApiVersion = OpenApiSpecVersion.OpenApi3_1);
+            builder.Services.AddOpenApi(options => options.OpenApiVersion = OpenApiSpecVersion.OpenApi3_0);
             builder.Services.AddEndpointsApiExplorer();
             builder.Services.AddSwaggerGen(c =>
             {
-                c.SwaggerDoc("v1", new OpenApiInfo
+                c.SwaggerDoc($"v{Version}", new OpenApiInfo
                 {
                     Title = "Fusion Lobby Browser API",
-                    Version = "v1",
-                    Description = "An API for fetching LabFusion lobbies"
+                    Version = $"v{Version}",
+                    Description = "This is an API used by the Fusion Lobby Browser (FLB) website to actually fetch the lobbies from LabFusion and display them on the website.",
+                    Contact = new() { Email = "hahoos@hahoos.dev", Name = "HAHOOS", Url = new Uri("https://fusion.hahoos.dev/faq") },
+                    License = new OpenApiLicense() { Identifier = "MIT", Name = "MIT License", Url = new Uri("https://raw.githubusercontent.com/FusionLobbyBrowser/Backend/refs/heads/master/LICENSE.txt") }
                 });
+
+                c.ExampleFilters();
+
+                var executingAssembly = Assembly.GetExecutingAssembly();
+                c.IncludeXmlComments(Path.Combine(AppContext.BaseDirectory, $"{executingAssembly.GetName().Name}.xml"));
+                c.IncludeXmlComments(Path.Combine(AppContext.BaseDirectory, "FusionAPI.xml"));
+
+                c.AddEnumsWithValuesFixFilters(o =>
+                {
+                    o.ApplySchemaFilter = true;
+                    o.XEnumNamesAlias = "x-enum-varnames";
+                    o.XEnumDescriptionsAlias = "x-enum-descriptions";
+                    o.ApplyParameterFilter = true;
+                    o.ApplyDocumentFilter = true;
+                    o.IncludeDescriptions = true;
+                    o.IncludeXEnumRemarks = true;
+                    o.DescriptionSource = DescriptionSources.DescriptionAttributesThenXmlComments;
+                    o.NewLine = "\n";
+                    o.IncludeXmlCommentsFrom(Path.Combine(AppContext.BaseDirectory, $"{executingAssembly.GetName().Name}.xml"));
+                    o.IncludeXmlCommentsFrom(Path.Combine(AppContext.BaseDirectory, "FusionAPI.xml"));
+                });
+
+                c.OperationFilter<AppendAuthorizeToSummaryOperationFilter>();
+                c.OperationFilter<AddResponseHeadersFilter>();
             });
+            builder.Services.AddSwaggerExamplesFromAssemblies(Assembly.GetEntryAssembly());
             builder.Services.AddProblemDetails(options =>
             {
                 options.CustomizeProblemDetails = ctx =>
@@ -221,7 +256,7 @@ namespace FLB_API
             }
 
             Platforms.Add(await Platform.CreateAndInit(steamClient, PlatformType.Steam, Settings?.LogLevel ?? ILogger.LogLevel.Info, !isSteamKit, metadata));
-            Logger?.Information("Successfully initialized Steam Fusion API! Initializing EOS (Epic Online Services)...");
+            Logger?.Information("Initializing EOS (Epic Online Services)...");
 
             Platforms.Add(await Platform.CreateAndInit(new Fusion(new EpicHandler()), PlatformType.Epic, Settings?.LogLevel ?? ILogger.LogLevel.Info, true, []));
             Logger?.Information("Successfully initialized EOS API");
@@ -376,7 +411,6 @@ namespace FLB_API
         private static async Task UserSetup()
         {
             Console.Clear();
-            AnsiConsole.WriteLine();
             WriteHeader();
             AnsiConsole.Write(Align.Center(new Markup($"{Environment.NewLine}Thanks for using Fusion Lobby Browser (or in short, FLB)! It seems that you are running the application for the first time!")));
             AnsiConsole.Write(Align.Center(new Markup($"I'll help you [yellow]configure the settings[/] so that you can get it running right away!{Environment.NewLine}")));
@@ -417,6 +451,7 @@ namespace FLB_API
 
         private static void WriteHeader()
         {
+            AnsiConsole.WriteLine();
             var font = FigletFont.Load(Path.Combine(CurrentDir, "ansi.flf"));
             var figlet = new FigletText(font, "FLB")
                 .Color(Color.Cyan)
@@ -447,6 +482,12 @@ namespace FLB_API
             Logger?.Information("Connecting with SteamKit");
             if (client == null)
                 return [];
+            ((SteamKitHandler)client.Handler).GuardData = Settings?.Steam?.GuardData;
+            ((SteamKitHandler)client.Handler).OnNewGuardData += (guardData) =>
+            {
+                Settings?.Steam?.GuardData = guardData;
+                SaveSettings();
+            };
             ((SteamKitHandler)client.Handler).Authenticator = new CustomUserAuth(
                 () =>
                 {
@@ -488,8 +529,8 @@ namespace FLB_API
                     try
                     {
                         Stopwatch stopwatch = Stopwatch.StartNew();
-                        List<CustomLobbyInfo> friendsOnly = [];
-                        List<Task<CustomLobbyInfo[]>> platforms = [];
+                        List<LobbyInfo> friendsOnly = [];
+                        List<Task<LobbyInfo[]>> platforms = [];
                         Platforms.ForEach(x => platforms.Add(x.FetchLobbies()));
 
                         await Task.WhenAll(platforms);
@@ -497,16 +538,16 @@ namespace FLB_API
                         foreach (var lobbies in from platform in platforms where platform.IsCompletedSuccessfully select platform.Result)
                             friendsOnly.AddRange(lobbies);
 
-                        List<CustomLobbyInfo> allLobbies = [];
+                        List<LobbyInfo> allLobbies = [];
                         Platforms.ForEach(x => allLobbies.AddRange(x.Lobbies?.Lobbies ?? []));
 
                         var latest = Platforms.OrderByDescending(x => x.Client?.Handler?.LastFetch ?? DateTimeOffset.FromUnixTimeMilliseconds(1)).FirstOrDefault();
 
-                        FriendsOnlyLobbies = await CreateResponse([.. friendsOnly], latest?.Client?.Handler?.LastFetch ?? Uptime, Settings?.Interval ?? 30);
-                        Lobbies = await CreateResponse([.. allLobbies], latest?.Client?.Handler?.LastFetch ?? Uptime, Settings?.Interval ?? 30);
+                        FriendsOnlyLobbies = await CreateResponse(friendsOnly, latest?.Client?.Handler?.LastFetch ?? Uptime, Settings?.Interval ?? 30);
+                        Lobbies = await CreateResponse(allLobbies, latest?.Client?.Handler?.LastFetch ?? Uptime, Settings?.Interval ?? 30);
 
                         stopwatch.Stop();
-                        Logger?.Information("Combined all available lobbies ({0})", Lobbies.Lobbies.Length);
+                        Logger?.Information("Combined all available lobbies ({0})", Lobbies.Lobbies.Count);
                         Logger?.Information("Fetching lobbies took {0}ms", stopwatch.ElapsedMilliseconds);
                         await HandleDiscordBot();
                         LoadSettings();
@@ -540,10 +581,16 @@ namespace FLB_API
             }
         }
 
-        public static async Task<LobbyListResponse> CreateResponse(CustomLobbyInfo[] lobbies, DateTimeOffset date, int interval = 30, string[]? friends = null)
+        public static async Task<LobbyList> CreateResponse(LobbyInfo[] lobbies, DateTimeOffset date, int interval = 30, string[]? friends = null)
         {
             var converted = await lobbies.Select(x => x.Convert()).Where(async x => Blacklist == null || await Blacklist.IsAllowed(x));
-            return new LobbyListResponse([.. converted], date, interval, friends ?? []) { CurrentTime = DateTimeOffset.Now.ToUnixTimeSeconds() };
+            return new LobbyList(converted.ToList(), date, interval, friends ?? []) { CurrentTime = DateTimeOffset.Now.ToUnixTimeSeconds() };
+        }
+
+        public static async Task<LobbyList> CreateResponse(List<LobbyInfo> lobbies, DateTimeOffset date, int interval = 30, string[]? friends = null)
+        {
+            var converted = await lobbies.Select(x => x.Convert()).Where(async x => Blacklist == null || await Blacklist.IsAllowed(x));
+            return new LobbyList(converted.ToList(), date, interval, friends ?? []) { CurrentTime = DateTimeOffset.Now.ToUnixTimeSeconds() };
         }
 
         public static async Task<IEnumerable<T>> Where<T>(this IEnumerable<T> source, Func<T, Task<bool>> predicate)
@@ -682,7 +729,7 @@ namespace FLB_API
             if (IsConfigured.Invoke())
             {
                 var prompt = await AnsiConsole.PromptAsync(new SelectionPrompt<string>()
-                    .Title($"{Environment.NewLine}It seems like this has already been configured! Would you like to reconfigure?")
+                    .Title("It seems like this has already been configured! Would you like to reconfigure?")
                     .AddChoices("Yes", "No"));
                 if (prompt == "Yes")
                     await Callback.Invoke();

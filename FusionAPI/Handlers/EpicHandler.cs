@@ -31,6 +31,8 @@ namespace FusionAPI.Handlers
 
         public string ID => "Epic";
 
+        public Platform Platform => Platform.Epic;
+
         // cant fetch both public and friends only at the same time
         public async Task<IMatchmakingLobby[]> GetLobbies(bool publicLobbies = true, bool friendsOnlyLobbies = false)
         {
@@ -69,9 +71,9 @@ namespace FusionAPI.Handlers
             SetParameter(ref searchHandle, LobbyKeys.GAME_KEY, "BONELAB", ComparisonOp.Equal);
 
             if (publicLobbies)
-                SetParameter(ref searchHandle, LobbyKeys.PRIVACY_KEY, ((int)ServerPrivacy.PUBLIC).ToString(), ComparisonOp.Equal);
+                SetParameter(ref searchHandle, LobbyKeys.PRIVACY_KEY, ((int)LobbyPrivacy.PUBLIC).ToString(), ComparisonOp.Equal);
             if (friendsOnlyLobbies)
-                SetParameter(ref searchHandle, LobbyKeys.PRIVACY_KEY, ((int)ServerPrivacy.FRIENDS_ONLY).ToString(), ComparisonOp.Equal);
+                SetParameter(ref searchHandle, LobbyKeys.PRIVACY_KEY, ((int)LobbyPrivacy.FRIENDS_ONLY).ToString(), ComparisonOp.Equal);
 
             var lobbySearchFindOptions = new LobbySearchFindOptions
             {

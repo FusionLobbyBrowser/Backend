@@ -18,7 +18,7 @@ namespace FLB_API.Discord.Commands
     [SlashCommand("lobbies", "Lobbies command")]
     public partial class LobbiesCommandModule : ApplicationCommandModule<ApplicationCommandContext>
     {
-        public static readonly Dictionary<string, LobbyListResponse> RESPONSE = [];
+        public static readonly Dictionary<string, LobbyList> RESPONSE = [];
 
         [SubSlashCommand("check", "Check the currently available lobbies in LabFusion!")]
         public static InteractionMessageProperties Check(
@@ -32,7 +32,7 @@ namespace FLB_API.Discord.Commands
                 return error;
 
             const int maxPerPage = 5;
-            var pages = (int)Math.Floor((double)list!.Lobbies.Length / maxPerPage);
+            var pages = (int)Math.Floor((double)list!.Lobbies.Count / maxPerPage);
 
             var lobbies = new List<LobbyInfo>(list.Lobbies).OrderByDescending(x => x.PlayerCount).ToArray();
             if (page > pages)
@@ -42,7 +42,7 @@ namespace FLB_API.Discord.Commands
 
             var description =
                 $"""
-                 # {GetEmoji(CustomEmoji.LabFusion)} Lobbies ({list.Lobbies.Length})
+                 # {GetEmoji(CustomEmoji.LabFusion)} Lobbies ({list.Lobbies.Count})
 
                  Those are the currently available lobbies on LabFusion. Please note that the lobbies are fetched every {list.Interval} seconds, so it may not be that accurate.
                  """;
@@ -62,7 +62,7 @@ namespace FLB_API.Discord.Commands
                     new ComponentSectionThumbnailProperties(
                         new ComponentMediaProperties(
                             GetThumbnailUrl(l.LevelModID, l.LevelBarcode))));
-                section.AddComponents(new TextDisplayProperties($"## {(l.LobbyPlatform == "Steam" ? GetEmoji(CustomEmoji.Steam) : GetEmoji(CustomEmoji.EpicGames))} {l.GetLobbyName()}"));
+                section.AddComponents(new TextDisplayProperties($"## {(l.LobbyPlatform == FusionAPI.Data.Interfaces.Platform.Steam ? GetEmoji(CustomEmoji.Steam) : GetEmoji(CustomEmoji.EpicGames))} {l.GetLobbyName()}"));
                 var details = new StringBuilder(
                     $"""
                      {(string.IsNullOrWhiteSpace(d) ? string.Empty : d)}
@@ -104,7 +104,7 @@ namespace FLB_API.Discord.Commands
                 .WithFlags(MessageFlags.IsComponentsV2);
         }
 
-        private static string LastRefresh(LobbyListResponse res)
+        private static string LastRefresh(LobbyList res)
             => $"Data from <t:{res.Date}:R>. If this shows that more than **{res.Interval} seconds ago**, make sure to **refresh** for up-to-date information!";
 
         [SubSlashCommand("info", "Get more details about a lobby!")]
@@ -153,7 +153,7 @@ namespace FLB_API.Discord.Commands
 
             var container = new ComponentContainerProperties();
 
-            container.AddComponents(new TextDisplayProperties($"# {(l.LobbyPlatform == "Steam" ? GetEmoji(CustomEmoji.Steam) : GetEmoji(CustomEmoji.EpicGames))} {l.GetLobbyName()}"));
+            container.AddComponents(new TextDisplayProperties($"# {(l.LobbyPlatform == FusionAPI.Data.Interfaces.Platform.Steam ? GetEmoji(CustomEmoji.Steam) : GetEmoji(CustomEmoji.EpicGames))} {l.GetLobbyName()}"));
             var details =
                 $"""
                  {(string.IsNullOrWhiteSpace(d) ? string.Empty : d)}
@@ -223,7 +223,7 @@ namespace FLB_API.Discord.Commands
                  {(string.IsNullOrWhiteSpace(d) ? string.Empty : d)}{(string.IsNullOrWhiteSpace(nickname) ? string.Empty : $"\n**{GetEmoji(CustomEmoji.CircleUser)} Nickname:** {nickname}")}
                  **{GetEmoji(CustomEmoji.IdBadge)} Username:** {username}
                  **{GetEmoji(CustomEmoji.IdCard)} ID:** {p.PlatformID}
-                 **{GetEmoji(CustomEmoji.UserAvatar)} Avatar:** {avatar}{(l.LobbyPlatform == "Steam" ? $"\n**{GetEmoji(CustomEmoji.Steam)} Steam Profile:** [View](https://steamcommunity.com/profiles/{p.PlatformID})" : string.Empty)}
+                 **{GetEmoji(CustomEmoji.UserAvatar)} Avatar:** {avatar}{(l.LobbyPlatform == FusionAPI.Data.Interfaces.Platform.Steam ? $"\n**{GetEmoji(CustomEmoji.Steam)} Steam Profile:** [View](https://steamcommunity.com/profiles/{p.PlatformID})" : string.Empty)}
                  """;
             var detailsProp = new TextDisplayProperties(details);
             if (result)
@@ -243,11 +243,11 @@ namespace FLB_API.Discord.Commands
         public static string ToBrokenBase64(string text)
             => Convert.ToBase64String(Encoding.UTF8.GetBytes(text)).ReplaceRegex(@"\+", "-").ReplaceRegex(@"\/", "_").ReplaceRegex(@"\=+$", "");
 
-        public static InteractionMessageProperties? GetLobbies(out LobbyListResponse? lobbies, PlatformType platform = PlatformType.All)
+        public static InteractionMessageProperties? GetLobbies(out LobbyList? lobbies, PlatformType platform = PlatformType.All)
         {
             lobbies = null;
 
-            LobbyListResponse? list = null;
+            LobbyList? list = null;
             if (platform != PlatformType.All)
             {
                 var handler = Program.Platforms.FirstOrDefault(x => x.Type == platform);
@@ -334,7 +334,7 @@ namespace FLB_API.Discord.Commands
 
             var lobbies = new List<LobbyInfo>(Program.Lobbies?.Lobbies!)?.OrderByDescending(x => x.PlayerCount).ToList() ?? [];
             if (Platform != PlatformType.All)
-                lobbies = [.. lobbies.Where(x => x.LobbyPlatform == Enum.GetName(Platform))];
+                lobbies = [.. lobbies.Where(x => Enum.GetName(x.LobbyPlatform) == Enum.GetName(Platform))];
 
             if (!string.IsNullOrWhiteSpace(input))
                 lobbies = [.. lobbies.Where(x => Fuzz.PartialRatio(input, x.GetLobbyName()) >= 35)];

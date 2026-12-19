@@ -13,7 +13,7 @@ namespace FLB_API.Blacklist
 
         public IReadOnlyList<IBlacklistModule> Modules => _modules.AsReadOnly();
 
-        public async Task<bool> IsAllowed(CustomLobbyInfo info)
+        public async Task<bool> IsAllowed(LobbyInfo info)
         {
             foreach (var module in Modules)
             {

@@ -56,7 +56,7 @@ namespace FLB_API.Blacklist.Modules
             }
         }
 
-        public Task<bool> IsLobbyAllowed(CustomLobbyInfo info)
+        public Task<bool> IsLobbyAllowed(LobbyInfo info)
         {
             if (RemoteList?.Bans == null || RemoteList.Bans.Count == 0)
                 return Task.FromResult(true);
@@ -64,11 +64,11 @@ namespace FLB_API.Blacklist.Modules
             return Task.FromResult(Matches(RemoteList, info) && Matches(LocalList, info));
         }
 
-        private static bool Matches(GlobalBanList list, CustomLobbyInfo info)
+        private static bool Matches(GlobalBanList list, LobbyInfo info)
         {
             return !list.Bans.Any(ban =>
                 ban.Games.Any(game => game.Game == "BONELAB")
-                && ban.Platforms.Any(platform => platform.Platform == info.LobbyPlatform && platform.PlatformID.ToString() == info.LobbyID));
+                && ban.Platforms.Any(platform => platform.Platform == Enum.GetName(info.LobbyPlatform) && platform.PlatformID.ToString() == info.LobbyID));
         }
 
         public async Task FetchBans()

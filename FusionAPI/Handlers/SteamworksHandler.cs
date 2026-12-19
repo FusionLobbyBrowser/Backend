@@ -17,6 +17,8 @@ namespace FusionAPI.Handlers
 
         public string ID => "Steam";
 
+        public Platform Platform => Platform.Steam;
+
         public async Task<IMatchmakingLobby[]> GetLobbies(bool publicLobbies = true, bool friendsOnlyLobbies = false)
         {
             var lobbies = ConvertLobbies(await GetSteamLobbies(publicLobbies, friendsOnlyLobbies));
@@ -45,9 +47,9 @@ namespace FusionAPI.Handlers
             list.WithKeyValue(LobbyKeys.HAS_LOBBY_OPEN_KEY, bool.TrueString);
             list.WithKeyValue(LobbyKeys.GAME_KEY, "BONELAB");
             if (publicLobbies)
-                list.WithEqual(LobbyKeys.PRIVACY_KEY, (int)ServerPrivacy.PUBLIC);
+                list.WithEqual(LobbyKeys.PRIVACY_KEY, (int)LobbyPrivacy.PUBLIC);
             if (friendsOnlyLobbies)
-                list.WithEqual(LobbyKeys.PRIVACY_KEY, (int)ServerPrivacy.FRIENDS_ONLY);
+                list.WithEqual(LobbyKeys.PRIVACY_KEY, (int)LobbyPrivacy.FRIENDS_ONLY);
 
             return await list.RequestAsync();
         }

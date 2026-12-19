@@ -446,10 +446,10 @@ namespace FLB_API.Managers
             Logger?.Info("Updated list, now has {0} furry mods", mods.Count);
         }
 
-        public static CustomLobbyInfo Convert(this LobbyInfo info)
+        public static LobbyInfo Convert(this FusionAPI.Data.Containers.LobbyInfo info)
         {
             var hasFurries = info.PlayerList?.Players?.Any(p => FurryMods.Contains(p.AvatarModID)) ?? false;
-            return new CustomLobbyInfo(info, hasFurries);
+            return new LobbyInfo(info, hasFurries);
         }
 
         public static async Task<MemoryThumbnail?> GetModThumbnail(long modId, string? barcode = "")

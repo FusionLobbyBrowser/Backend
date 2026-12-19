@@ -1,10 +1,14 @@
 ﻿using System.ComponentModel;
 using System.Security.Claims;
 
+using FLB_API.Swagger;
+
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+
+using Swashbuckle.AspNetCore.Filters;
 
 namespace FLB_API.Controllers.Steam
 {
@@ -31,8 +35,11 @@ namespace FLB_API.Controllers.Steam
         [HttpGet("me", Name = "GetSteamMe")]
         [Tags("Steam")]
         [EndpointSummary("Get the Steam profile of the currently authenticated user")]
-        [ProducesResponseType<JsonPlayerSummaryModel>(200, "application/json", Description = "Returns the Steam profile of the currently authenticated user")]
+        [ProducesResponseType<SteamUser>(200, "application/json", Description = "Returns the Steam profile of the currently authenticated user")]
         [ProducesResponseType<ProblemDetails>(400, contentType: "application/problem+json", Description = "Steam API returned no profile for the authenticated user")]
+        [SwaggerResponseExample(400, typeof(ProblemDetailsExamples))]
+        [ProducesResponseType<ProblemDetails>(401, contentType: "application/problem+json", Description = "The user is not authenticated")]
+        [SwaggerResponseExample(401, typeof(ProblemDetailsExamples))]
         public async Task<IActionResult> GetMe()
         {
             var profile = await User.GetSteamProfile();

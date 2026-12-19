@@ -2,10 +2,13 @@
 using System.ComponentModel.DataAnnotations;
 
 using FLB_API.Managers;
+using FLB_API.Swagger;
 
 using Microsoft.AspNetCore.Mvc;
 
 using NetCord;
+
+using Swashbuckle.AspNetCore.Filters;
 
 namespace FLB_API.Controllers
 {
@@ -79,9 +82,13 @@ namespace FLB_API.Controllers
         [EndpointSummary("Get the thumbnail of a specified mod from ModIO, you can also get the thumbnails of vanilla levels/avatars if you provide the barcode")]
         [ProducesResponseType<FileStreamResult>(200, "image/png", Description = "Returns the thumbnail of the specified mod or vanilla level/avatar")]
         [ProducesResponseType<ProblemDetails>(400, contentType: "application/problem+json", Description = "The provided mod id is invalid or missing.")]
+        [SwaggerResponseExample(400, typeof(ProblemDetailsExamples))]
         [ProducesResponseType<ProblemDetails>(404, contentType: "application/problem+json", Description = "Thumbnail was not found, most often occurs when the mod is unlisted")]
+        [SwaggerResponseExample(404, typeof(ProblemDetailsExamples))]
         [ProducesResponseType<ProblemDetails>(500, contentType: "application/problem+json", Description = "The server has encountered an error while fetching the thumbnail")]
+        [SwaggerResponseExample(500, typeof(ProblemDetailsExamples))]
         [ProducesResponseType<ProblemDetails>(501, contentType: "application/problem+json", Description = "The requested thumbnail was from mod.io, while the server has the fetching from the external source disabled")]
+        [SwaggerResponseExample(501, typeof(ProblemDetailsExamples))]
         public async Task<IActionResult> Get(
             [FromRoute(Name = "modId")][Description("ID of the mod for which to get the thumbnail")][Required] string modId,
             [FromQuery(Name = "barcode")][Description("The barcode of the avatar/level you want to get the thumbnail of, include when possible for more successful requests")] string barcode = "")
@@ -121,8 +128,7 @@ namespace FLB_API.Controllers
                 thumbnail = new MemoryThumbnail(-1, await System.IO.File.ReadAllBytesAsync(file), null);
             }
 
-            Response.Headers.AccessControlExposeHeaders = [with(["ModIO-Maturity"])];
-            Response.Headers.Append("ModIO-Maturity", MaturityHeader(thumbnail.IsNsfw));
+            Response.Headers.Append("X-ModIO-Maturity", MaturityHeader(thumbnail.IsNsfw));
 
             var name = GetThumbnailName(thumbnail.ModId, barcode);
             if (thumbnail.Image != null)

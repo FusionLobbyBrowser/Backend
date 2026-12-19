@@ -1,7 +1,11 @@
 ﻿using System.ComponentModel;
 using System.ComponentModel.DataAnnotations;
 
+using FLB_API.Swagger;
+
 using Microsoft.AspNetCore.Mvc;
+
+using Swashbuckle.AspNetCore.Filters;
 
 namespace FLB_API.Controllers.Steam
 {
@@ -17,8 +21,11 @@ namespace FLB_API.Controllers.Steam
         [EndpointDescription("This is done to ensure that the CSP is strict and in case of any possible script injection attack there are as few as possible damages")]
         [ProducesResponseType<FileStreamResult>(200, "image/png", Description = "Returns the Steam avatar of the specified user")]
         [ProducesResponseType<ProblemDetails>(400, contentType: "application/problem+json", Description = "Invalid Steam ID, must be a number or the Steam API returned no profile for the specified ID")]
+        [SwaggerResponseExample(400, typeof(ProblemDetailsExamples))]
         [ProducesResponseType<ProblemDetails>(500, contentType: "application/problem+json", Description = "Backend is not properly set up for using Steam API")]
+        [SwaggerResponseExample(500, typeof(ProblemDetailsExamples))]
         [ProducesResponseType<ProblemDetails>(501, contentType: "application/problem+json", Description = "Feature is disabled")]
+        [SwaggerResponseExample(501, typeof(ProblemDetailsExamples))]
         public async Task<IActionResult> Get(
             [FromRoute(Name = "steamId")][Description("Steam ID of the user you want to get the avatar of")][Required] string steamId)
         {

@@ -56,12 +56,12 @@ namespace FusionAPI
                 }
 
                 metadata.LobbyInfo.LobbyUptime = uptime;
-                metadata.LobbyInfo.LobbyPlatform = Handler.ID;
+                metadata.LobbyInfo.LobbyPlatform = Handler.Platform;
 
                 netLobbies.Add(metadata.LobbyInfo);
             }
 
-            var privacy = publicLobbies ? ServerPrivacy.PUBLIC : ServerPrivacy.FRIENDS_ONLY;
+            var privacy = publicLobbies ? LobbyPrivacy.PUBLIC : LobbyPrivacy.FRIENDS_ONLY;
 
             LobbiesUptime = LobbiesUptime
                 .Where(y => y.Value.Privacy != privacy || netLobbies.Any(x => x.LobbyID == y.Key))
@@ -81,13 +81,13 @@ namespace FusionAPI
             if (metadata.LobbyInfo == null)
                 return false;
 
-            if (metadata.LobbyInfo.Privacy is ServerPrivacy.PRIVATE or ServerPrivacy.LOCKED)
+            if (metadata.LobbyInfo.Privacy is LobbyPrivacy.PRIVATE or LobbyPrivacy.LOCKED)
                 return false;
 
-            if (!publicLobbies && metadata.LobbyInfo.Privacy == ServerPrivacy.PUBLIC)
+            if (!publicLobbies && metadata.LobbyInfo.Privacy == LobbyPrivacy.PUBLIC)
                 return false;
 
-            if (!friendsOnlyLobbies && metadata.LobbyInfo.Privacy == ServerPrivacy.FRIENDS_ONLY)
+            if (!friendsOnlyLobbies && metadata.LobbyInfo.Privacy == LobbyPrivacy.FRIENDS_ONLY)
                 return false;
 
             return includeFull || metadata.LobbyInfo.PlayerCount != metadata.LobbyInfo.MaxPlayers;
@@ -97,6 +97,6 @@ namespace FusionAPI
     public struct UptimeData
     {
         public long Uptime { get; set; }
-        public ServerPrivacy Privacy { get; set; }
+        public LobbyPrivacy Privacy { get; set; }
     }
 }

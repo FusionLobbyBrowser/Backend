@@ -18,8 +18,6 @@ namespace FusionAPI.Handlers
 
         public SteamUser? SteamUser { get; }
 
-        private IReadOnlyList<SteamFriends.FriendsListCallback.Friend>? FriendsList { get; set; }
-
         private SteamMatchmaking? Matchmaking { get; }
 
         private string? Username { get; set; }
@@ -36,7 +34,9 @@ namespace FusionAPI.Handlers
 
         public ILogger? Logger { get; private set; }
 
-        private string? _previouslyStoredGuardData;
+        public string? GuardData { get; set; }
+
+        public Action<string> OnNewGuardData { get; set; }
 
         private long ReconnectTime { get; set; } = -1;
 
@@ -47,6 +47,8 @@ namespace FusionAPI.Handlers
         private CancellationTokenSource? DeInitCancel { get; set; }
 
         public string ID => "Steam";
+
+        public Platform Platform => Platform.Steam;
 
         public SteamKitHandler()
         {
@@ -59,7 +61,6 @@ namespace FusionAPI.Handlers
             CallbackManager.Subscribe<SteamClient.DisconnectedCallback>(DisconnectedCallback);
             CallbackManager.Subscribe<SteamUser.LoggedOnCallback>(LoggedOnCallback);
             CallbackManager.Subscribe<SteamUser.LoggedOffCallback>(LoggedOffCallback);
-            CallbackManager.Subscribe<SteamFriends.FriendsListCallback>(FriendsListCallback);
         }
 
         private async Task? CallbackLoop()
@@ -70,15 +71,9 @@ namespace FusionAPI.Handlers
             var copy = CancellationTokenSource.Token;
             while (!copy.IsCancellationRequested)
             {
-                // In order for the callbacks to get routed, they need to be handled by the manager
                 CallbackManager?.RunCallbacks();
                 await Task.Delay(50, copy);
             }
-        }
-
-        private void FriendsListCallback(SteamFriends.FriendsListCallback callback)
-        {
-            FriendsList = callback.FriendList;
         }
 
         private async Task ConnectedCallback(SteamClient.ConnectedCallback callback)
@@ -90,30 +85,49 @@ namespace FusionAPI.Handlers
 
                 var copy = CancellationTokenSource.Token;
 
-                Logger?.Info("Connected to Steam, logging in as {0}...", Username ?? "N/A");
+                Logger?.Info("Connected to Steam, authenticating and logging in as {0}...", Username ?? "N/A");
 
                 if (SteamClient == null)
+                {
+                    Logger?.Error("SteamClient is null, cannot log in!");
                     return;
+                }
 
+                if (copy.IsCancellationRequested)
+                {
+                    Logger?.Info("Authentication cancelled. (pre auth session)");
+                    return;
+                }
+
+                Logger?.Debug("Starting authentication session for user {0}...", Username ?? "N/A");
                 var authSession = await SteamClient.Authentication.BeginAuthSessionViaCredentialsAsync(new AuthSessionDetails
                 {
                     Username = Username,
                     Password = Password,
-                    ClientOSType = EOSType.Win11,
                     DeviceFriendlyName = "Fusion Lobby Browser",
                     IsPersistentSession = true,
-                    PlatformType = SteamKit2.Internal.EAuthTokenPlatformType.k_EAuthTokenPlatformType_SteamClient,
                     Authenticator = Authenticator ?? new UserConsoleAuthenticator(),
-                    GuardData = _previouslyStoredGuardData,
+                    GuardData = GuardData,
                 });
+
+                Logger?.Debug("Waiting for authentication result...");
+                if (copy.IsCancellationRequested)
+                {
+                    Logger?.Info("Authentication cancelled. (post auth session)");
+                    return;
+                }
 
                 var pollResponse = await authSession.PollingWaitForResultAsync(copy);
                 if (pollResponse.NewGuardData != null)
-                    _previouslyStoredGuardData = pollResponse.NewGuardData;
+                {
+                    GuardData = pollResponse.NewGuardData;
+                    OnNewGuardData?.Invoke(GuardData);
+                }
 
                 if (copy.IsCancellationRequested)
                     return;
 
+                Logger?.Info("Authentication successful, logging in to Steam...");
                 SteamUser?.LogOn(new SteamUser.LogOnDetails()
                 {
                     Username = pollResponse.AccountName,
@@ -187,7 +201,7 @@ namespace FusionAPI.Handlers
             if (callback.Result != EResult.OK)
             {
                 IsLoggedOn = false;
-                Logger?.Error("Unable to logon to Steam: {0} / {1}", callback.Result, callback.ExtendedResult);
+                Logger?.Error("Unable to log in to Steam: {0} / {1}", callback.Result, callback.ExtendedResult);
                 return;
             }
             IsLoggedOn = true;
@@ -210,9 +224,9 @@ namespace FusionAPI.Handlers
                     new StringFilter(LobbyKeys.GAME_KEY, ELobbyComparison.Equal, "BONELAB"),
                 ];
             if (publicLobbies)
-                filters.Add(new NumericalFilter(LobbyKeys.PRIVACY_KEY, ELobbyComparison.Equal, (int)ServerPrivacy.PUBLIC));
+                filters.Add(new NumericalFilter(LobbyKeys.PRIVACY_KEY, ELobbyComparison.Equal, (int)LobbyPrivacy.PUBLIC));
             if (friendsOnlyLobbies)
-                filters.Add(new NumericalFilter(LobbyKeys.PRIVACY_KEY, ELobbyComparison.Equal, (int)ServerPrivacy.FRIENDS_ONLY));
+                filters.Add(new NumericalFilter(LobbyKeys.PRIVACY_KEY, ELobbyComparison.Equal, (int)LobbyPrivacy.FRIENDS_ONLY));
 
             if (Matchmaking == null)
                 return [];
@@ -225,8 +239,7 @@ namespace FusionAPI.Handlers
             if (lobbies is not { Result: EResult.OK })
                 return [];
             LastFetch = DateTimeOffset.UtcNow;
-            IMatchmakingLobby[] processed = [.. ProcessLobbies(lobbies.Lobbies)];
-            return processed;
+            return [.. ProcessLobbies(lobbies.Lobbies)];
         }
 
         private List<IMatchmakingLobby> ProcessLobbies(List<Lobby> lobbies)

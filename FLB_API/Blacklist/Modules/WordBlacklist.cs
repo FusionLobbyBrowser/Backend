@@ -38,7 +38,7 @@ namespace FLB_API.Blacklist.Modules
             return Task.FromResult(true);
         }
 
-        public async Task<bool> IsLobbyAllowed(CustomLobbyInfo info)
+        public async Task<bool> IsLobbyAllowed(LobbyInfo info)
         {
             if (Config?.Words == null || Config.Words.Count == 0)
                 return true;
