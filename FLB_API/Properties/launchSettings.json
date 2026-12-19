@@ -10,7 +10,7 @@
     },
     "https": {
       "commandName": "Project",
-      "commandLineArgs": "--no-discord --help",
+      "commandLineArgs": "--no-discord",
       "environmentVariables": {
         "ASPNETCORE_ENVIRONMENT": "Development"
       },

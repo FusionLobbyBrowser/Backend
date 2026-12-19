@@ -30,6 +30,8 @@ using Swashbuckle.AspNetCore.Filters;
 using Unchase.Swashbuckle.AspNetCore.Extensions.Extensions;
 using Unchase.Swashbuckle.AspNetCore.Extensions.Options;
 
+using static System.Net.Mime.MediaTypeNames;
+
 using ILogger = FusionAPI.Data.Interfaces.ILogger;
 
 namespace FLB_API
@@ -452,11 +454,23 @@ namespace FLB_API
         private static void WriteHeader()
         {
             AnsiConsole.WriteLine();
-            var font = FigletFont.Load(Path.Combine(CurrentDir, "ansi.flf"));
-            var figlet = new FigletText(font, "FLB")
-                .Color(Color.Cyan)
-                .Justify(Justify.Center);
-            AnsiConsole.Write(figlet);
+            var assembly = Assembly.GetExecutingAssembly();
+            using var fontContent = assembly.GetManifestResourceStream($"{assembly.GetName().Name}.ansi.flf");
+            if (fontContent != null)
+            {
+                var font = FigletFont.Load(fontContent);
+                var figlet = new FigletText(font, "FLB")
+                    .Color(Color.Cyan)
+                    .Justify(Justify.Center);
+                AnsiConsole.Write(figlet);
+            }
+            else
+            {
+                var figlet = new FigletText("FLB")
+                    .Color(Color.Cyan)
+                    .Justify(Justify.Center);
+                AnsiConsole.Write(figlet);
+            }
             AnsiConsole.Write(Align.Center(new Markup($"{Environment.NewLine}Author: [bold CornflowerBlue]HAHOOS[/] • Version: [bold yellow]v{Program.Version}[/]")));
         }
 
