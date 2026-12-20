@@ -52,14 +52,14 @@ Example entry:
         {
             "game": "BONELAB"
         }
-        ],
-        "platforms": [
-            {
-                "platformID": 76561198889496180,
-                "platform": "Steam"
-            }
-        ]
-    },
+    ],
+    "platforms": [
+        {
+            "platformID": 76561198889496180,
+            "platform": "Steam"
+        }
+    ]
+},
 ```
 
 The app also fetches the bans from [Fusion-Lists](https://github.com/Lakatrazz/Fusion-Lists/blob/main/globalBans.json) so the structure is the same, which may be changed in the future.
