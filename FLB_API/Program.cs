@@ -149,10 +149,10 @@ namespace FLB_API
             builder.Services.AddEndpointsApiExplorer();
             builder.Services.AddSwaggerGen(c =>
             {
-                c.SwaggerDoc($"v{Version}", new OpenApiInfo
+                c.SwaggerDoc("v1", new OpenApiInfo
                 {
                     Title = "Fusion Lobby Browser API",
-                    Version = $"v{Version}",
+                    Version = $"v1",
                     Description = "This is an API used by the Fusion Lobby Browser (FLB) website to actually fetch the lobbies from LabFusion and display them on the website.",
                     Contact = new() { Email = "hahoos@hahoos.dev", Name = "HAHOOS", Url = new Uri("https://fusion.hahoos.dev/faq") },
                     License = new OpenApiLicense() { Identifier = "MIT", Name = "MIT License", Url = new Uri("https://raw.githubusercontent.com/FusionLobbyBrowser/Backend/refs/heads/master/LICENSE.txt") }
