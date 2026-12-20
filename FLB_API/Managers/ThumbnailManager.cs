@@ -1,5 +1,6 @@
 ﻿using System.Buffers;
 using System.Net;
+using System.Net.Http.Headers;
 using System.Net.WebSockets;
 using System.Runtime;
 using System.Text;
@@ -428,22 +429,18 @@ namespace FLB_API.Managers
             return thumbnail is null ? null : new RemoteThumbnailResponse(modId, thumbnail, DateTimeOffset.Now.AddSeconds((long)(Program.Settings?.ModIo?.CacheExpireTime ?? 30 * 60)), maturity);
         }
 
-        // TODO: automatically renew the personal access token when expired with the account token
         public static async Task FetchAvatarsFromCollection()
         {
             Logger?.Info("Getting furry avatars from collection {0}", CollectionId);
-            Logger?.Info("This is fetched for the Furry filter on the website, which was NOT created in any way to harass or discriminate. If you have doubts about my opinion, check the FAQ page on the website.");
 
-            if (Program.Settings?.ModIo?.PersonalAccessToken?.IsValid() != true)
+            if (Program.Settings?.ModIo?.Token?.IsValid() != true)
             {
-                Logger?.Warning("Mod.io personal access token is invalid or has expired. Cannot fetch mods.");
-                return;
-            }
-
-            if (Program.Settings?.ModIo?.PersonalAccessToken?.IsEnabled() != true)
-            {
-                Logger?.Warning("Usage of the Mod.io personal access token is disabled. Cannot fetch mods.");
-                return;
+                Logger?.Warning("Mod.io token is invalid or has expired. Cannot fetch mods. Attempting to re-authenticate...");
+                if (!await Authenticate())
+                {
+                    Logger?.Error("Failed to re-authenticate. Cannot fetch mods.");
+                    return;
+                }
             }
 
             // The limit imposed by the API is 100. Cant go higher than that
@@ -460,7 +457,7 @@ namespace FLB_API.Managers
                 else
                     Logger?.Info("Fetching avatars... (?)");
                 using var request = new HttpRequestMessage(HttpMethod.Get, $"https://g-{GameId}.modapi.io/v1/games/{GameId}/collections/{CollectionId}/mods?_offset={offset}&_limit={LIMIT}");
-                request.Headers.Add("Authorization", $"Bearer {Program.Settings.ModIo.PersonalAccessToken}");
+                request.Headers.Add("Authorization", $"Bearer {Program.Settings?.ModIo?.Token}");
                 request.Headers.Add("Accept", "application/json");
                 using var response = await HttpClient.SendAsync(request);
                 var body = await response.Content.ReadAsStringAsync();

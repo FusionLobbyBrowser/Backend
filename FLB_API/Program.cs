@@ -354,13 +354,9 @@ namespace FLB_API
             new("ModIO", "DeepSkyBlue3_1", async () =>
             {
                 AnsiConsole.MarkupLine("Well now here comes the last one, but a tricky one - ModIO. This is responsible for providing the thumbnails of the modded levels/avatars");
-                AnsiConsole.MarkupLine("Let's start with the easy one - [DodgerBlue1]Personal Access Token[/]! This is only required for the fetching of mods from [yellow]collections[/]. This is used for the 'furry' filter you may have noticed on the website.");
-                AnsiConsole.MarkupLine("You can get it here: https://mod.io/me/access#tokens - When creating uncheck all permissions, set the scope to [lightgreen]Read[/] and the expiry date to the longest possible period. (Will implement automatic renewal later on)");
-                var personalAccessToken = await AskAsync($" -> Personal Access Token {Markup.Escape("[type 'disable' if you do not wish for the filter to work]: ")}", Settings?.ModIo?.PersonalAccessToken?.Content ?? "disable");
-                Settings?.ModIo?.PersonalAccessToken = personalAccessToken == "disable" ? Token.Disabled : new Token(personalAccessToken, -1);
 
-                const string yes = "Let me forget about any issue! (This will require access to an email address and will log in to provided ModIO account)";
-                const string no = "I don't trust you. (You will need to provide an access token and replace it yourself)";
+                const string yes = "Let me forget about any issue! (This will require access to an email address and will log in to provided ModIO account) [Recommended]";
+                const string no = "I don't trust you. (You will need to provide an access token and replace it yourself every now and then)";
                 const string disable = "Disable entirely. (This will disable the ModIO integration and thumbnails for mod.io levels/avatars will not be available)";
 
                 var choice = await AnsiConsole.PromptAsync(new SelectionPrompt<string>()
@@ -398,7 +394,7 @@ namespace FLB_API
                 Settings?.ModIo?.CacheExpireTime = cache;
                 var cleanUp = await AskAsync<int>("How often do you wish to clean up [red]old and unused[/] external thumbnails ([lightgreen]to save on RAM[/], in seconds): ", Settings?.ModIo?.CleanupInterval ?? 3600);
                 Settings?.ModIo?.CleanupInterval = cleanUp;
-            }, () => Settings?.ModIo?.Token != Token.Empty && Settings?.ModIo?.PersonalAccessToken != Token.Empty)
+            }, () => Settings?.ModIo?.Token != Token.Empty)
 
         ];
 

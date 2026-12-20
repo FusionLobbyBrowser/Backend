@@ -50,7 +50,6 @@ namespace FLB_API
             ModIo = new ModIoSettings()
             {
                 Enabled = true,
-                PersonalAccessToken = Token.Empty,
                 Token = Token.Empty,
                 AccountToken = Token.Empty,
                 CacheExpireTime = 30 * 60,
@@ -131,10 +130,6 @@ namespace FLB_API
 
         [JsonPropertyName("account_token")]
         public Token? AccountToken { get; set; }
-
-        // Collections require a separate token
-        [JsonPropertyName("personal_access_token")]
-        public Token? PersonalAccessToken { get; set; }
 
         [JsonPropertyName("cache_expire_time")]
         public ulong? CacheExpireTime { get; set; } = 30 * 60;
