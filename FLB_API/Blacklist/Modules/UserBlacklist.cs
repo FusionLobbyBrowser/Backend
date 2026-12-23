@@ -71,7 +71,7 @@ namespace FLB_API.Blacklist.Modules
         {
             return list?.Bans.Any(ban =>
                 ban.Games.Any(game => game.Game == "BONELAB")
-                && ban.Platforms.Any(platform => platform.Platform == Enum.GetName(info.LobbyPlatform) && platform.PlatformID.ToString() == info.LobbyID)) != true;
+                && ban.Platforms.Any(platform => platform.Platform == info.LobbyPlatform && platform.PlatformID.ToString() == info.LobbyID)) != true;
         }
 
         private async Task FetchBans()

@@ -4,8 +4,6 @@
     {
         public string ID { get; }
 
-        public Platform Platform { get; }
-
         public bool IsInitialized { get; }
 
         public virtual bool SupportsFriendsOnly => true;
@@ -25,11 +23,5 @@
         public Task Init(ILogger? logger, Dictionary<string, string> metadata);
 
         public Task DeInit();
-    }
-
-    public enum Platform
-    {
-        Steam = 0,
-        Epic = 1
     }
 }

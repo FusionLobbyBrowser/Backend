@@ -48,7 +48,7 @@ namespace FLB_API
         public int TotalResults { get; set; }
 
         /// <summary>
-        /// The limit of the amount of lobbies that can be fetched in a single request
+        /// The limit of the amount of lobbies that can be fetched in a single request. -1 means there is no limit
         /// </summary>
         /// <example>100</example>
         [JsonPropertyName("results_limit")]
@@ -74,6 +74,12 @@ namespace FLB_API
         /// <example>76561198320980868</example>
         [JsonPropertyName("friends")]
         public string[] Friends { get; set; }
+
+        /// <summary>
+        /// A list of platforms that the lobbies are from, with some additional information about them
+        /// </summary>
+        [JsonPropertyName("platforms")]
+        public Platform[] Platforms { get; set; }
 
         [JsonConstructor]
         public LobbyList(List<FusionAPI.Data.Containers.LobbyInfo> lobbies, DateTimeOffset date, int interval = 30, string[]? friends = null)
@@ -134,7 +140,8 @@ namespace FLB_API
             {
                 ResultsLimit = Program.Settings?.MaxResults ?? -1,
                 ResultsOffset = offset,
-                TotalResults = list.Lobbies.Count
+                TotalResults = list.Lobbies.Count,
+                Platforms = [.. Program.Platforms]
             };
         }
 
@@ -145,7 +152,8 @@ namespace FLB_API
             {
                 ResultsLimit = Program.Settings?.MaxResults ?? -1,
                 ResultsOffset = offset,
-                TotalResults = lobbies.Count
+                TotalResults = lobbies.Count,
+                Platforms = [.. Program.Platforms]
             };
         }
 

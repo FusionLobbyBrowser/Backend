@@ -257,10 +257,10 @@ namespace FLB_API
                 steamClient = new Fusion(new SteamworksHandler());
             }
 
-            Platforms.Add(await Platform.CreateAndInit(steamClient, PlatformType.Steam, Settings?.LogLevel ?? ILogger.LogLevel.Info, !isSteamKit, metadata));
+            Platforms.Add(await Platform.CreateAndInit(steamClient, "Steam", Settings?.LogLevel ?? ILogger.LogLevel.Info, !isSteamKit, metadata));
             Logger?.Information("Initializing EOS (Epic Online Services)...");
 
-            Platforms.Add(await Platform.CreateAndInit(new Fusion(new EpicHandler()), PlatformType.Epic, Settings?.LogLevel ?? ILogger.LogLevel.Info, true, []));
+            Platforms.Add(await Platform.CreateAndInit(new Fusion(new EpicHandler()), "Epic", Settings?.LogLevel ?? ILogger.LogLevel.Info, true, []));
             Logger?.Information("Successfully initialized EOS API");
 
             ThumbnailManager.Logger = new Logger(Settings?.LogLevel ?? ILogger.LogLevel.Info, "ModIO");

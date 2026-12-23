@@ -22,10 +22,11 @@ namespace FLB_API.Discord.Commands
 
         [SubSlashCommand("check", "Check the currently available lobbies in LabFusion!")]
         public static InteractionMessageProperties Check(
-            [SlashCommandParameter(Name = "platform", Description = "What platform to display the lobbies from")] PlatformType platform)
+            [SlashCommandParameter(Name = "platform", Description = "What platform to display the lobbies from",
+            ChoicesProviderType = typeof(PlatformChoiceProvider))] string platform)
             => Internal_Check(platform, 1);
 
-        internal static InteractionMessageProperties Internal_Check(PlatformType platform, int page = 1)
+        internal static InteractionMessageProperties Internal_Check(string platform, int page = 1)
         {
             var error = GetLobbies(out var list, platform);
             if (error != null)
@@ -62,7 +63,7 @@ namespace FLB_API.Discord.Commands
                     new ComponentSectionThumbnailProperties(
                         new ComponentMediaProperties(
                             GetThumbnailUrl(l.LevelModID, l.LevelBarcode))));
-                section.AddComponents(new TextDisplayProperties($"## {(l.LobbyPlatform == FusionAPI.Data.Interfaces.Platform.Steam ? GetEmoji(CustomEmoji.Steam) : GetEmoji(CustomEmoji.EpicGames))} {l.GetLobbyName()}"));
+                section.AddComponents(new TextDisplayProperties($"## {(l.LobbyPlatform == "Steam" ? GetEmoji(CustomEmoji.Steam) : GetEmoji(CustomEmoji.EpicGames))} {l.GetLobbyName()}"));
                 var details = new StringBuilder(
                     $"""
                      {(string.IsNullOrWhiteSpace(d) ? string.Empty : d)}
@@ -89,12 +90,12 @@ namespace FLB_API.Discord.Commands
             }
             container.AddComponents(new TextDisplayProperties(LastRefresh(list)));
             var row = new ActionRowProperties();
-            row.AddComponents(new ButtonProperties($"button_previous:{(int)platform}:{page}", "Previous Page", EmojiProperties.Custom((ulong)CustomEmoji.CaretLeft), ButtonStyle.Primary));
-            row.AddComponents(new ButtonProperties($"button_currentPage:{(int)platform}", $"Page {page}/{pages}", ButtonStyle.Secondary));
-            row.AddComponents(new ButtonProperties($"button_next:{(int)platform}:{page}:{pages}", "Next Page", EmojiProperties.Custom((ulong)CustomEmoji.CaretRight), ButtonStyle.Primary));
+            row.AddComponents(new ButtonProperties($"button_previous:{platform}:{page}", "Previous Page", EmojiProperties.Custom((ulong)CustomEmoji.CaretLeft), ButtonStyle.Primary));
+            row.AddComponents(new ButtonProperties($"button_currentPage:{platform}", $"Page {page}/{pages}", ButtonStyle.Secondary));
+            row.AddComponents(new ButtonProperties($"button_next:{platform}:{page}:{pages}", "Next Page", EmojiProperties.Custom((ulong)CustomEmoji.CaretRight), ButtonStyle.Primary));
             var row2 = new ActionRowProperties();
             row2.AddComponents(new LinkButtonProperties("https://fusion.hahoos.dev/", "Website", EmojiProperties.Custom((ulong)CustomEmoji.Link)));
-            row2.AddComponents(new ButtonProperties($"button_refresh:{(int)platform}:{page}", "Refresh", ButtonStyle.Secondary));
+            row2.AddComponents(new ButtonProperties($"button_refresh:{platform}:{page}", "Refresh", ButtonStyle.Secondary));
             row2.AddComponents(new ButtonProperties("button_removeMsg", "Delete Message", EmojiProperties.Custom((ulong)CustomEmoji.XMark), ButtonStyle.Danger));
             container.AddComponents(row);
             container.AddComponents(row2);
@@ -153,7 +154,7 @@ namespace FLB_API.Discord.Commands
 
             var container = new ComponentContainerProperties();
 
-            container.AddComponents(new TextDisplayProperties($"# {(l.LobbyPlatform == FusionAPI.Data.Interfaces.Platform.Steam ? GetEmoji(CustomEmoji.Steam) : GetEmoji(CustomEmoji.EpicGames))} {l.GetLobbyName()}"));
+            container.AddComponents(new TextDisplayProperties($"# {(l.LobbyPlatform == "Steam" ? GetEmoji(CustomEmoji.Steam) : GetEmoji(CustomEmoji.EpicGames))} {l.GetLobbyName()}"));
             var details =
                 $"""
                  {(string.IsNullOrWhiteSpace(d) ? string.Empty : d)}
@@ -223,7 +224,7 @@ namespace FLB_API.Discord.Commands
                  {(string.IsNullOrWhiteSpace(d) ? string.Empty : d)}{(string.IsNullOrWhiteSpace(nickname) ? string.Empty : $"\n**{GetEmoji(CustomEmoji.CircleUser)} Nickname:** {nickname}")}
                  **{GetEmoji(CustomEmoji.IdBadge)} Username:** {username}
                  **{GetEmoji(CustomEmoji.IdCard)} ID:** {p.PlatformID}
-                 **{GetEmoji(CustomEmoji.UserAvatar)} Avatar:** {avatar}{(l.LobbyPlatform == FusionAPI.Data.Interfaces.Platform.Steam ? $"\n**{GetEmoji(CustomEmoji.Steam)} Steam Profile:** [View](https://steamcommunity.com/profiles/{p.PlatformID})" : string.Empty)}
+                 **{GetEmoji(CustomEmoji.UserAvatar)} Avatar:** {avatar}{(l.LobbyPlatform == "Steam" ? $"\n**{GetEmoji(CustomEmoji.Steam)} Steam Profile:** [View](https://steamcommunity.com/profiles/{p.PlatformID})" : string.Empty)}
                  """;
             var detailsProp = new TextDisplayProperties(details);
             if (result)
@@ -243,18 +244,20 @@ namespace FLB_API.Discord.Commands
         public static string ToBrokenBase64(string text)
             => Convert.ToBase64String(Encoding.UTF8.GetBytes(text)).ReplaceRegex(@"\+", "-").ReplaceRegex(@"\/", "_").ReplaceRegex(@"\=+$", "");
 
-        public static InteractionMessageProperties? GetLobbies(out LobbyList? lobbies, PlatformType platform = PlatformType.All)
+        public static InteractionMessageProperties? GetLobbies(out LobbyList? lobbies, string platform = "All")
         {
             lobbies = null;
 
             LobbyList? list = null;
-            if (platform != PlatformType.All)
+            if (!string.Equals(platform, "All", StringComparison.OrdinalIgnoreCase))
             {
-                var handler = Program.Platforms.FirstOrDefault(x => x.Type == platform);
+                var handler = Program.Platforms.FirstOrDefault(x => x.ID == platform);
+
+                if (handler == null)
+                    return DiscordBotManager.Error($"The platform `{platform}` is not available. Available platforms: {string.Join(", ", Program.Platforms.Select(x => x.ID))}.");
+
                 if (handler?.Client?.Handler.IsInitialized != true)
-                {
-                    return DiscordBotManager.Error($"Server is not connected to {Enum.GetName(platform)}.");
-                }
+                    return DiscordBotManager.Error($"Server is not connected to {platform}.");
 
                 list = handler?.Lobbies;
             }
@@ -263,7 +266,7 @@ namespace FLB_API.Discord.Commands
                 if (Program.Platforms.All(x => x.Client?.Handler.IsInitialized != true))
                 {
                     return DiscordBotManager.Error(
-                        $"Server is not connected to any of the available platforms ({string.Join(", ", Program.Platforms.Select(x => Enum.GetName(x.Type)))}).");
+                        $"Server is not connected to any of the available platforms ({string.Join(", ", Program.Platforms.Select(x => x.ID))}).");
                 }
 
                 list = Program.Lobbies;
@@ -320,9 +323,18 @@ namespace FLB_API.Discord.Commands
         private static partial Regex UnityRichText();
     }
 
+    public class PlatformChoiceProvider : IChoicesProvider<ApplicationCommandContext>
+    {
+        public ValueTask<IEnumerable<ApplicationCommandOptionChoiceProperties>?> GetChoicesAsync(SlashCommandParameter<ApplicationCommandContext> parameter)
+        {
+            var platforms = Program.Platforms.ConvertAll(x => new ApplicationCommandOptionChoiceProperties(x.ID, x.ID));
+            return new ValueTask<IEnumerable<ApplicationCommandOptionChoiceProperties>?>(platforms);
+        }
+    }
+
     public class InfoAutoComplete : IAutocompleteProvider<AutocompleteInteractionContext>
     {
-        public virtual PlatformType Platform { get; } = PlatformType.All;
+        public virtual string Platform { get; } = "All";
 
         public ValueTask<IEnumerable<ApplicationCommandOptionChoiceProperties>?> GetChoicesAsync(ApplicationCommandInteractionDataOption option, AutocompleteInteractionContext context)
         {
@@ -333,8 +345,8 @@ namespace FLB_API.Discord.Commands
                 return new ValueTask<IEnumerable<ApplicationCommandOptionChoiceProperties>?>([]);
 
             var lobbies = new List<LobbyInfo>(Program.Lobbies?.Lobbies!)?.OrderByDescending(x => x.PlayerCount).ToList() ?? [];
-            if (Platform != PlatformType.All)
-                lobbies = [.. lobbies.Where(x => Enum.GetName(x.LobbyPlatform) == Enum.GetName(Platform))];
+            if (Platform != "All")
+                lobbies = [.. lobbies.Where(x => x.LobbyPlatform == Platform)];
 
             if (!string.IsNullOrWhiteSpace(input))
                 lobbies = [.. lobbies.Where(x => Fuzz.PartialRatio(input, x.GetLobbyName()) >= 35)];
@@ -378,12 +390,12 @@ namespace FLB_API.Discord.Commands
 
     public class SteamInfoAutoComplete : InfoAutoComplete
     {
-        public override PlatformType Platform => PlatformType.Steam;
+        public override string Platform => "Steam";
     }
 
     public class EpicInfoAutoComplete : InfoAutoComplete
     {
-        public override PlatformType Platform => PlatformType.Epic;
+        public override string Platform => "Epic";
     }
 
     [method: JsonConstructor]

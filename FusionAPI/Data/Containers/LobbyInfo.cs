@@ -46,12 +46,11 @@ public class LobbyInfo
     public string? LobbyDescription { get; set; } = null;
 
     /// <summary>
-    /// The platform of the lobby. This has two potential values - "Steam" or "Epic"
+    /// The platform of the lobby.
     /// </summary>
     /// <example>Steam</example>
     [JsonPropertyName("lobbyPlatform")]
-    [JsonConverter(typeof(JsonStringEnumConverter))]
-    public Platform LobbyPlatform { get; set; } = Platform.Steam;
+    public string LobbyPlatform { get; set; } = "Steam";
 
     /// <summary>
     /// The date in unix time seconds that the lobby was first discovered. This is used to determine how long the lobby

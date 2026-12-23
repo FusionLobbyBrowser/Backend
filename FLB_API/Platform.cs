@@ -1,6 +1,7 @@
 ﻿using System.Collections.Concurrent;
 using System.ComponentModel;
 using System.Diagnostics;
+using System.Text.Json.Serialization;
 
 using FLB_API.Discord.Commands;
 using FLB_API.Managers;
@@ -12,33 +13,66 @@ using ILogger = FusionAPI.Data.Interfaces.ILogger;
 
 namespace FLB_API
 {
+    /// <summary>
+    /// A platform that can be used to fetch lobbies from.
+    /// </summary>
     public class Platform
     {
-        public PlatformType Type { get; set; }
+        /// <summary>
+        /// The ID of the platform. This is used in the 'lobbyPlatform' field in LobbyInfo.
+        /// </summary>
+        /// <example>Steam</example>
+        [JsonPropertyName("id")]
+        public string ID { get; set; }
 
+        /// <summary>
+        /// The last time lobbies were successfully fetched from the platform. -1 if the platform has not been
+        /// initialized yet.
+        /// </summary>
+        /// <example>1798010600</example>
+        [JsonPropertyName("lastFetch")]
+        public long LastFetch => Lobbies?.Date != null ? Lobbies.Date : -1;
+
+        /// <summary>
+        /// Whether the platform is initialized, it may deinitialize if an error occurs.
+        /// </summary>
+        /// <example>true</example>
+        [JsonPropertyName("isInitialized")]
+        public bool IsInitialized => Client?.Handler?.IsInitialized == true;
+
+        [JsonIgnore]
         public ILogger? Logger { get; set; }
 
+        [JsonIgnore]
         public Fusion? Client { get; set; }
 
+        [JsonIgnore]
         public bool? AutoReInit { get; set; }
 
+        [JsonIgnore]
         private Dictionary<string, string>? _metadata;
 
+        [JsonIgnore]
         public LobbyList? Lobbies { get; set; }
 
-        public Platform(Fusion client, ILogger? logger, PlatformType type, bool autoReInit = true)
+        [JsonConstructor]
+        public Platform()
+        {
+        }
+
+        public Platform(Fusion client, ILogger? logger, string id, bool autoReInit = true)
         {
             Client = client;
             Logger = logger;
-            Type = type;
+            ID = id;
             AutoReInit = autoReInit;
         }
 
-        public Platform(Fusion client, PlatformType type, ILogger.LogLevel level = ILogger.LogLevel.Info, bool autoReInit = true)
+        public Platform(Fusion client, string id, ILogger.LogLevel level = ILogger.LogLevel.Info, bool autoReInit = true)
         {
             Client = client;
-            Logger = new Logger(level, Enum.GetName(type) ?? "N/A");
-            Type = type;
+            Logger = new Logger(level, id);
+            ID = id;
             AutoReInit = autoReInit;
         }
 
@@ -50,9 +84,9 @@ namespace FLB_API
                 await Client.Initialize(Logger, metadata);
         }
 
-        public static async Task<Platform> CreateAndInit(Fusion client, PlatformType type, ILogger.LogLevel level = ILogger.LogLevel.Info, bool autoReInit = true, Dictionary<string, string>? metadata = null)
+        public static async Task<Platform> CreateAndInit(Fusion client, string id, ILogger.LogLevel level = ILogger.LogLevel.Info, bool autoReInit = true, Dictionary<string, string>? metadata = null)
         {
-            var platform = new Platform(client, type, level, autoReInit);
+            var platform = new Platform(client, id, level, autoReInit);
             await platform.Init(metadata);
             return platform;
         }
@@ -132,31 +166,5 @@ namespace FLB_API
 
             return [.. filtered];
         }
-    }
-
-    /// <summary>
-    /// The platform to fetch the lobbies from
-    /// </summary>
-    [Description("The platform to fetch the lobbies from")]
-    [DefaultValue(All)]
-    public enum PlatformType
-    {
-        /// <summary>
-        /// Fetch lobbies from all platforms (Steam and Epic)
-        /// </summary>
-        [Description("Fetch lobbies from all platforms (Steam and Epic)")]
-        All,
-
-        /// <summary>
-        /// Fetch lobbies from only Steam
-        /// </summary>
-        [Description("Fetch lobbies from only Steam")]
-        Steam,
-
-        /// <summary>
-        /// Fetch lobbies from only Epic Games
-        /// </summary>
-        [Description("Fetch lobbies from only Epic Games")]
-        Epic
     }
 }

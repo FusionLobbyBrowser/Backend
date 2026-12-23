@@ -56,7 +56,7 @@ namespace FusionAPI
                 }
 
                 metadata.LobbyInfo.LobbyUptime = uptime;
-                metadata.LobbyInfo.LobbyPlatform = Handler.Platform;
+                metadata.LobbyInfo.LobbyPlatform = Handler.ID;
 
                 netLobbies.Add(metadata.LobbyInfo);
             }

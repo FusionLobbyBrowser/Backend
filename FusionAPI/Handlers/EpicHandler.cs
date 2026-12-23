@@ -31,8 +31,6 @@ namespace FusionAPI.Handlers
 
         public string ID => "Epic";
 
-        public Platform Platform => Platform.Epic;
-
         // cant fetch both public and friends only at the same time
         public async Task<IMatchmakingLobby[]> GetLobbies(bool publicLobbies = true, bool friendsOnlyLobbies = false)
         {

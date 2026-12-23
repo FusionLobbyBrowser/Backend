@@ -17,8 +17,6 @@ namespace FusionAPI.Handlers
 
         public string ID => "Steam";
 
-        public Platform Platform => Platform.Steam;
-
         public async Task<IMatchmakingLobby[]> GetLobbies(bool publicLobbies = true, bool friendsOnlyLobbies = false)
         {
             var lobbies = ConvertLobbies(await GetSteamLobbies(publicLobbies, friendsOnlyLobbies));

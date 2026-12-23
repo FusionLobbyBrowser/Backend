@@ -48,8 +48,6 @@ namespace FusionAPI.Handlers
 
         public string ID => "Steam";
 
-        public Platform Platform => Platform.Steam;
-
         public SteamKitHandler()
         {
             SteamClient = new SteamClient();

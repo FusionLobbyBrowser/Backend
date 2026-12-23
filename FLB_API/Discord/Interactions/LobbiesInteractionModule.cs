@@ -19,40 +19,36 @@ namespace FLB_API.Discord.Interactions
         #region Check
 
         [ComponentInteraction("button_next")]
-        public async Task<InteractionMessageProperties> NextPage(int platform, int page, int pages)
+        public async Task<InteractionMessageProperties> NextPage(string platform, int page, int pages)
         {
-            var platformEnum = (PlatformType)platform;
             if (page == pages)
                 return DiscordBotManager.Error(NO_MORE_PAGES);
             page++;
-            await Context.Message.ModifyAsync(x => x.Components = LobbiesCommandModule.Internal_Check(platformEnum, page).Components);
+            await Context.Message.ModifyAsync(x => x.Components = LobbiesCommandModule.Internal_Check(platform, page).Components);
             return new InteractionMessageProperties().WithContent(string.Format(ADVANCE_MSG, page)).WithFlags(MessageFlags.Ephemeral);
         }
 
         [ComponentInteraction("button_previous")]
-        public async Task<InteractionMessageProperties> PreviousPage(int platform, int page)
+        public async Task<InteractionMessageProperties> PreviousPage(string platform, int page)
         {
-            var platformEnum = (PlatformType)platform;
             if (page == 1)
                 return DiscordBotManager.Error(NO_MORE_PAGES);
             page--;
-            await Context.Message.ModifyAsync(x => x.Components = LobbiesCommandModule.Internal_Check(platformEnum, page).Components);
+            await Context.Message.ModifyAsync(x => x.Components = LobbiesCommandModule.Internal_Check(platform, page).Components);
             return new InteractionMessageProperties().WithContent(string.Format(RETURN_MSG, page)).WithFlags(MessageFlags.Ephemeral);
         }
 
         [ComponentInteraction("button_currentPage")]
-        public async Task<InteractionMessageProperties> PreviousPage(int platform)
+        public async Task<InteractionMessageProperties> PreviousPage(string platform)
         {
-            var platformEnum = (PlatformType)platform;
-            await Context.Message.ModifyAsync(x => x.Components = LobbiesCommandModule.Internal_Check(platformEnum, 1).Components);
+            await Context.Message.ModifyAsync(x => x.Components = LobbiesCommandModule.Internal_Check(platform, 1).Components);
             return new InteractionMessageProperties().WithContent(string.Format(RETURN_MSG, 1)).WithFlags(MessageFlags.Ephemeral);
         }
 
         [ComponentInteraction("button_refresh")]
-        public async Task<InteractionMessageProperties> Refresh(int platform, int page)
+        public async Task<InteractionMessageProperties> Refresh(string platform, int page)
         {
-            var platformEnum = (PlatformType)platform;
-            await Context.Message.ModifyAsync(x => x.Components = LobbiesCommandModule.Internal_Check(platformEnum, page).Components);
+            await Context.Message.ModifyAsync(x => x.Components = LobbiesCommandModule.Internal_Check(platform, page).Components);
             return new InteractionMessageProperties().WithContent("Refreshed!").WithFlags(MessageFlags.Ephemeral);
         }
 

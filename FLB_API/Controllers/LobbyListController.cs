@@ -18,43 +18,78 @@ namespace FLB_API.Controllers
     {
         private const string ContentType = "application/json";
 
+        /// <summary>
+        /// Get LabFusion lobbies
+        /// </summary>
+        /// <param name="platform">The platform to fetch the lobbies from. Leave empty to combine from all</param>
+        /// <param name="friendsOnly">
+        /// Should friends only lobbies be considered. This will only additionally include lobbies hosted by the
+        /// authorized user's friends
+        /// </param>
+        /// <param name="limit">The max amount of lobbies to return. Empty / -1 for all</param>
+        /// <param name="offset">The offset to start the list of lobbies from</param>
+        /// <param name="sort">By what should the lobbies be sorted</param>
+        /// <param name="sortDirection">The direction to sort the lobbies in</param>
+        /// <response code="200">
+        /// Returns a list of lobbies with the requested filters taken into consideration
+        /// </response>
+        /// <response code="500">
+        /// The server is not able to fetch the lobbies from the third party platform or is in the process of doing so
+        /// </response>
+        /// <returns>A list of lobbies with the requested filters taken into consideration</returns>
         [HttpGet("all", Name = "GetLobbies")]
         [Tags("Lobbies")]
-        [Authorize]
         [AllowAnonymous]
         [EndpointSummary("Get LabFusion lobbies")]
-        [ProducesResponseType<LobbyList>(200, "application/json", Description = "Returns a list of lobbies with the requested filters taken into consideration")]
+        [ProducesResponseType<LobbyList>(200, "application/json")]
         [SwaggerResponseExample(500, typeof(ProblemDetailsExamples))]
-        [ProducesResponseType<ProblemDetails>(500, contentType: "application/problem+json", Description = "The server is not able to fetch the lobbies from the third party platform or is in the process of doing so")]
+        [ProducesResponseType<ProblemDetails>(500, contentType: "application/problem+json")]
         public async Task<IActionResult> GetLobbies(
-            [FromQuery(Name = "platform")][Description("The platform to fetch the lobbies from. Leave empty to combine from all")][DefaultValue(PlatformType.All)] PlatformType platform = PlatformType.All,
-            [FromQuery(Name = "includeFriendsOnly")][Description("Should friends only lobbies be considered. This will only additionally include lobbies hosted by the authorized user's friends")] bool friendsOnly = true,
-            [FromQuery(Name = "limit")][Description("The max amount of lobbies to return. Empty / -1 for all")][DefaultValue(-1)] int maxResults = -1,
-            [FromQuery(Name = "offset")][Description("The offset to start the list of lobbies from")][DefaultValue(0)] int offset = 0,
-            [FromQuery(Name = "sort")][Description("By what should the lobbies be sorted")][DefaultValue(Sort.PlayerCount)] Sort sort = Sort.PlayerCount,
-            [FromQuery(Name = "sortDirection")][Description("The direction to sort the lobbies in")][DefaultValue(SortDirection.Descending)] SortDirection sortDirection = SortDirection.Descending)
+            [FromQuery(Name = "platform")] string platform = "All",
+            [FromQuery(Name = "includeFriendsOnly")] bool friendsOnly = true,
+            [FromQuery(Name = "limit")] int limit = -1,
+            [FromQuery(Name = "offset")] int offset = 0,
+            [FromQuery(Name = "sort")] Sort sort = Sort.PlayerCount,
+            [FromQuery(Name = "sortDirection")] SortDirection sortDirection = SortDirection.Descending)
         {
-            var (list, error) = await Lobbies(platform, maxResults, offset, sort, sortDirection, friendsOnly);
+            var (list, error) = await Lobbies(platform, limit, offset, sort, sortDirection, friendsOnly);
             var json = JsonSerializer.Serialize(list, JsonSerializerOptions.Web);
             return error ?? Program.CreateResult(json, contentType: ContentType);
         }
 
+        /// <summary>
+        /// Get a specified LabFusion lobby
+        /// </summary>
+        /// <param name="search">The search query to use for finding the lobby</param>
+        /// <param name="platform">The provider to fetch the lobbies from. Leave empty to combine from all</param>
+        /// <param name="searchType">The type of search to perform</param>
+        /// <param name="friendsOnly">
+        /// Should friends only lobbies be considered. This will only additionally include lobbies hosted by the
+        /// authorized user's friends
+        /// </param>
+        /// <response code="200">
+        /// Returns the specified lobby if found
+        /// </response>
+        /// <response code="500">
+        /// The server is not able to fetch the lobbies from the third party platform or is in the process of doing so
+        /// </response>
+        /// <returns>A result containing the specified lobby or an error</returns>
         [HttpGet("query/{search}", Name = "GetLobby")]
         [Tags("Lobbies")]
         [Authorize]
         [AllowAnonymous]
         [EndpointSummary("Get a specified LabFusion lobby")]
-        [ProducesResponseType<LobbyInfo>(200, "application/json", Description = "Returns the specified lobby if found")]
-        [ProducesResponseType<ProblemDetails>(500, contentType: "application/problem+json", Description = "The server is not able to fetch the lobbies from the third party platform or is in the process of doing so")]
+        [ProducesResponseType<LobbyInfo>(200, "application/json")]
+        [ProducesResponseType<ProblemDetails>(500, contentType: "application/problem+json")]
         public async Task<IActionResult> GetLobby(
-            [FromRoute(Name = "search")][Description("The search query to use for finding the lobby")] string search,
-            [FromQuery(Name = "platform")][Description("The provider to fetch the lobbies from. Leave empty to combine from all")][DefaultValue(PlatformType.All)] PlatformType platform = PlatformType.All,
-            [FromQuery(Name = "searchType")][Description("The type of search to perform")][DefaultValue(SearchType.Id)] SearchType searchType = SearchType.Id,
-            [FromQuery(Name = "includeFriendsOnly")][Description("Should friends only lobbies be considered. This will only additionally include lobbies hosted by the authorized user's friends")] bool friendsOnly = true)
+            [FromRoute(Name = "search")] string search,
+            [FromQuery(Name = "platform")] string platform = "All",
+            [FromQuery(Name = "searchType")] SearchType searchType = SearchType.Id,
+            [FromQuery(Name = "includeFriendsOnly")] bool friendsOnly = true)
         {
             var (list, error) = await Lobbies(platform, friendsOnly: friendsOnly);
             if (error != null) return error;
-            Program.Logger?.Information(list.Lobbies.Count.ToString());
+            Program.Logger?.Information(list!.Lobbies.Count.ToString());
 
             LobbyInfo? info = null;
             if (searchType is SearchType.Code or SearchType.All)
@@ -69,14 +104,14 @@ namespace FLB_API.Controllers
             return Problem("Lobby not found.", statusCode: 404, title: "Not Found");
         }
 
-        private async Task<Tuple<LobbyList?, ActionResult?>> Lobbies(PlatformType platform, int maxResults = -1, int offset = 0, Sort sort = Sort.PlayerCount, SortDirection sortDirection = SortDirection.Descending, bool friendsOnly = true)
+        private async Task<Tuple<LobbyList?, ActionResult?>> Lobbies(string platform, int maxResults = -1, int offset = 0, Sort sort = Sort.PlayerCount, SortDirection sortDirection = SortDirection.Descending, bool friendsOnly = true)
         {
             LobbyList? list = null;
-            if (platform != PlatformType.All)
+            if (!string.Equals(platform, "All", StringComparison.OrdinalIgnoreCase))
             {
-                var handler = Program.Platforms.FirstOrDefault(x => x.Type == platform);
+                var handler = Program.Platforms.FirstOrDefault(x => x.ID == platform);
                 if (handler?.Client?.Handler.IsInitialized != true)
-                    return Error(Problem($"Server is not connected to {Enum.GetName(platform)}.", statusCode: 500, title: "Not Connected"));
+                    return Error(Problem($"Server is not connected to {platform}.", statusCode: 500, title: "Not Connected"));
 
                 list = handler?.Lobbies;
             }
@@ -84,7 +119,7 @@ namespace FLB_API.Controllers
             {
                 if (Program.Platforms.All(x => x.Client?.Handler.IsInitialized != true))
                 {
-                    return Error(Problem($"Server is not connected to any of the available platforms ({string.Join(", ", Program.Platforms.Select(x => Enum.GetName(x.Type)))}).",
+                    return Error(Problem($"Server is not connected to any of the available platforms ({string.Join(", ", Program.Platforms.Select(x => x.ID))}).",
                             statusCode: 500, title: "Not Connected"));
                 }
 
