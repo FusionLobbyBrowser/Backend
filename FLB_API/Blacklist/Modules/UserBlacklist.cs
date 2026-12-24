@@ -17,7 +17,7 @@ namespace FLB_API.Blacklist.Modules
 
         private bool _deinitialized = false;
 
-        public const string RepositoryUrl = $"https://raw.githubusercontent.com/Lakatrazz/Fusion-Lists/{Branch}/";
+        public const string RepositoryUrl = $"https://raw.githubusercontent.com/FusionLobbyBrowser/Fusion-Lists/{Branch}/";
 
         public const string Branch = "main";
 
